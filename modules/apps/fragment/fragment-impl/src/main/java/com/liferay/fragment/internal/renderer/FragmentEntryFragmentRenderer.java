@@ -22,6 +22,7 @@ import com.liferay.fragment.processor.PortletRegistry;
 import com.liferay.fragment.renderer.FragmentRenderer;
 import com.liferay.fragment.renderer.FragmentRendererContext;
 import com.liferay.fragment.renderer.constants.FragmentRendererConstants;
+import com.liferay.fragment.util.configuration.FragmentConfigurationField;
 import com.liferay.fragment.util.configuration.FragmentEntryConfigurationParser;
 import com.liferay.petra.io.unsync.UnsyncStringWriter;
 import com.liferay.petra.string.StringBundler;
@@ -33,7 +34,9 @@ import com.liferay.portal.kernel.cache.PortalCacheManagerNames;
 import com.liferay.portal.kernel.change.tracking.CTCollectionThreadLocal;
 import com.liferay.portal.kernel.content.security.policy.ContentSecurityPolicyNonceProviderUtil;
 import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.json.JSONException;
+import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.launch.LaunchSetThreadLocal;
 import com.liferay.portal.kernel.log.Log;
@@ -166,6 +169,94 @@ public class FragmentEntryFragmentRenderer implements FragmentRenderer {
 		return fragmentEntryLink;
 	}
 
+	private boolean _hasMappedConfig(JSONObject configJSONObject) {
+		if (configJSONObject == null) {
+			return false;
+		}
+
+		if (_fragmentEntryProcessorHelper.isMapped(configJSONObject)) {
+			return true;
+		}
+
+		for (String key : configJSONObject.keySet()) {
+			JSONObject jsonObject = configJSONObject.getJSONObject(key);
+
+			if ((jsonObject != null) && _hasMappedConfig(jsonObject)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private boolean _hasMappedContent(FragmentEntryLink fragmentEntryLink) {
+		JSONObject editableValuesJSONObject =
+			fragmentEntryLink.getEditableValuesJSONObject();
+
+		for (String fragmentEntryProcessorKey :
+				_FRAGMENT_ENTRY_PROCESSOR_KEYS) {
+
+			JSONObject editableFragmentEntryProcessorJSONObject =
+				editableValuesJSONObject.getJSONObject(
+					fragmentEntryProcessorKey);
+
+			if (editableFragmentEntryProcessorJSONObject == null) {
+				continue;
+			}
+
+			for (String key :
+					editableFragmentEntryProcessorJSONObject.keySet()) {
+
+				JSONObject editableValueJSONObject =
+					editableFragmentEntryProcessorJSONObject.getJSONObject(key);
+
+				if ((editableValueJSONObject != null) &&
+					(_fragmentEntryProcessorHelper.isMapped(
+						editableValueJSONObject) ||
+					 _hasMappedConfig(
+						 editableValueJSONObject.getJSONObject("config")))) {
+
+					return true;
+				}
+			}
+		}
+
+		JSONObject configurationValuesJSONObject =
+			editableValuesJSONObject.getJSONObject(
+				FragmentEntryProcessorConstants.
+					KEY_FREEMARKER_FRAGMENT_ENTRY_PROCESSOR);
+
+		if (configurationValuesJSONObject == null) {
+			return false;
+		}
+
+		for (FragmentConfigurationField fragmentConfigurationField :
+				_fragmentEntryConfigurationParser.
+					getFragmentConfigurationFields(
+						fragmentEntryLink.getConfigurationJSONObject())) {
+
+			if (!StringUtil.equalsIgnoreCase(
+					fragmentConfigurationField.getType(),
+					"collectionSelector") &&
+				!StringUtil.equalsIgnoreCase(
+					fragmentConfigurationField.getType(), "itemSelector")) {
+
+				continue;
+			}
+
+			String value = configurationValuesJSONObject.getString(
+				fragmentConfigurationField.getName());
+
+			if (Validator.isNotNull(value) &&
+				!Objects.equals(value, JSONFactoryUtil.getNullJSON())) {
+
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	private boolean _hasMappedImageWithAltFieldId(
 		FragmentEntryLink fragmentEntryLink) {
 
@@ -245,6 +336,28 @@ public class FragmentEntryFragmentRenderer implements FragmentRenderer {
 		}
 
 		return fragmentEntry.isCacheable();
+	}
+
+	private boolean _isFragmentCacheAllowed(
+			FragmentEntryLink fragmentEntryLink,
+			HttpServletRequest httpServletRequest)
+		throws PortalException {
+
+		if (!_isFragmentCacheHostAllowed(
+				fragmentEntryLink.getCompanyId(),
+				_portal.getForwardedHost(httpServletRequest))) {
+
+			return false;
+		}
+
+		if (FeatureFlagManagerUtil.isEnabled(
+				fragmentEntryLink.getCompanyId(), "LPD-19955") &&
+			_hasMappedContent(fragmentEntryLink)) {
+
+			return false;
+		}
+
+		return true;
 	}
 
 	private boolean _isFragmentCacheHostAllowed(long companyId, String host)
@@ -440,11 +553,10 @@ public class FragmentEntryFragmentRenderer implements FragmentRenderer {
 		FragmentEntryLink fragmentEntryLink = _getFragmentEntryLink(
 			fragmentRendererContext);
 
-		boolean fragmentCacheHostAllowed = _isFragmentCacheHostAllowed(
-			fragmentEntryLink.getCompanyId(),
-			_portal.getForwardedHost(httpServletRequest));
+		boolean fragmentCacheAllowed = _isFragmentCacheAllowed(
+			fragmentEntryLink, httpServletRequest);
 
-		if (fragmentCacheHostAllowed) {
+		if (fragmentCacheAllowed) {
 			cacheable = _isCacheable(
 				fragmentEntryLink, fragmentRendererContext);
 		}
@@ -555,7 +667,7 @@ public class FragmentEntryFragmentRenderer implements FragmentRenderer {
 
 		content = _renderFragmentEntry(
 			_toConfiguration(
-				fragmentCacheHostAllowed, fragmentEntryLink,
+				fragmentCacheAllowed, fragmentEntryLink,
 				fragmentRendererContext),
 			css, fragmentRendererContext, html, httpServletRequest,
 			inputTemplateNode, nonce);
@@ -574,8 +686,7 @@ public class FragmentEntryFragmentRenderer implements FragmentRenderer {
 	}
 
 	private String _toConfiguration(
-			boolean fragmentCacheHostAllowed,
-			FragmentEntryLink fragmentEntryLink,
+			boolean cacheAllowed, FragmentEntryLink fragmentEntryLink,
 			FragmentRendererContext fragmentRendererContext)
 		throws JSONException {
 
@@ -587,7 +698,7 @@ public class FragmentEntryFragmentRenderer implements FragmentRenderer {
 
 		String key = null;
 
-		if (fragmentCacheHostAllowed) {
+		if (cacheAllowed) {
 			key = String.valueOf(fragmentEntryLink.getFragmentEntryLinkId());
 
 			if (configuration.contains("localizable")) {
@@ -612,7 +723,7 @@ public class FragmentEntryFragmentRenderer implements FragmentRenderer {
 				fragmentEntryLink.getEditableValuesJSONObject(),
 				fragmentRendererContext.getLocale()));
 
-		if (fragmentCacheHostAllowed) {
+		if (cacheAllowed) {
 			_configurationPortalCache.put(
 				key,
 				new AbstractMap.SimpleImmutableEntry<>(
@@ -638,6 +749,12 @@ public class FragmentEntryFragmentRenderer implements FragmentRenderer {
 
 		return unsyncStringWriter.toString();
 	}
+
+	private static final String[] _FRAGMENT_ENTRY_PROCESSOR_KEYS = {
+		FragmentEntryProcessorConstants.
+			KEY_BACKGROUND_IMAGE_FRAGMENT_ENTRY_PROCESSOR,
+		FragmentEntryProcessorConstants.KEY_EDITABLE_FRAGMENT_ENTRY_PROCESSOR
+	};
 
 	private static final String _NONCE = "data-lfr-nonce";
 
