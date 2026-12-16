@@ -22,8 +22,11 @@ import com.liferay.info.item.InfoItemIdentifier;
 import com.liferay.info.item.InfoItemReference;
 import com.liferay.info.item.InfoItemServiceRegistry;
 import com.liferay.info.item.provider.InfoItemObjectProvider;
+import com.liferay.info.item.provider.InfoItemPermissionProvider;
 import com.liferay.info.pagination.InfoPage;
 import com.liferay.info.pagination.Pagination;
+import com.liferay.layout.list.permission.provider.LayoutListPermissionProvider;
+import com.liferay.layout.list.permission.provider.LayoutListPermissionProviderRegistry;
 import com.liferay.layout.list.retriever.DefaultLayoutListRetrieverContext;
 import com.liferay.layout.list.retriever.LayoutListRetriever;
 import com.liferay.layout.list.retriever.LayoutListRetrieverRegistry;
@@ -31,6 +34,7 @@ import com.liferay.layout.list.retriever.ListObjectReference;
 import com.liferay.layout.list.retriever.ListObjectReferenceFactory;
 import com.liferay.layout.list.retriever.ListObjectReferenceFactoryRegistry;
 import com.liferay.petra.string.StringPool;
+import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONException;
 import com.liferay.portal.kernel.json.JSONFactory;
@@ -40,6 +44,7 @@ import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.Layout;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
@@ -233,8 +238,7 @@ public class FragmentEntryConfigurationParserImpl
 				}
 
 				Object contextListObject = _getInfoListObjectEntry(
-					themeDisplay.getCompanyId(), themeDisplay.getScopeGroupId(),
-					segmentsEntryIds,
+					segmentsEntryIds, themeDisplay,
 					fragmentConfigurationField.getTypeOptionsJSONObject(),
 					configurationValuesJSONObject.getString(name));
 
@@ -671,8 +675,10 @@ public class FragmentEntryConfigurationParserImpl
 			}
 
 			if (classPK > 0) {
-				return infoItemObjectProvider.getInfoItem(
-					new ClassPKInfoItemIdentifier(classPK));
+				return _getViewableInfoItem(
+					className,
+					infoItemObjectProvider.getInfoItem(
+						new ClassPKInfoItemIdentifier(classPK)));
 			}
 
 			ServiceContext serviceContext =
@@ -688,11 +694,13 @@ public class FragmentEntryConfigurationParserImpl
 				return null;
 			}
 
-			return infoItemObjectProvider.getInfoItem(
-				themeDisplay.getScopeGroupId(),
-				new ERCInfoItemIdentifier(
-					externalReferenceCode,
-					jsonObject.getString("scopeExternalReferenceCode")));
+			return _getViewableInfoItem(
+				className,
+				infoItemObjectProvider.getInfoItem(
+					themeDisplay.getScopeGroupId(),
+					new ERCInfoItemIdentifier(
+						externalReferenceCode,
+						jsonObject.getString("scopeExternalReferenceCode"))));
 		}
 		catch (Exception exception) {
 			if (_log.isDebugEnabled()) {
@@ -714,8 +722,19 @@ public class FragmentEntryConfigurationParserImpl
 			JSONObject configurationValueJSONObject =
 				_jsonFactory.createJSONObject(value);
 
+			Object object = _getInfoDisplayObjectEntry(value);
+
+			ThemeDisplay themeDisplay = _getThemeDisplay();
+
+			if ((object == null) && (themeDisplay != null) &&
+				FeatureFlagManagerUtil.isEnabled(
+					themeDisplay.getCompanyId(), "LPD-19955")) {
+
+				return _jsonFactory.createJSONObject();
+			}
+
 			JSONObject jsonObject = _jsonFactory.createJSONObject(
-				_jsonFactory.looseSerialize(_getInfoDisplayObjectEntry(value)));
+				_jsonFactory.looseSerialize(object));
 
 			jsonObject.put(
 				"className", configurationValueJSONObject.getString("className")
@@ -785,7 +804,7 @@ public class FragmentEntryConfigurationParserImpl
 	}
 
 	private Object _getInfoListObjectEntry(
-		long companyId, long scopeGroupId, long[] segmentsEntryIds,
+		long[] segmentsEntryIds, ThemeDisplay themeDisplay,
 		JSONObject typeOptionsJSONObject, String value) {
 
 		if (Validator.isNull(value)) {
@@ -817,6 +836,18 @@ public class FragmentEntryConfigurationParserImpl
 				return Collections.emptyList();
 			}
 
+			ListObjectReference listObjectReference =
+				listObjectReferenceFactory.getListObjectReference(
+					themeDisplay.getCompanyId(), themeDisplay.getScopeGroupId(),
+					jsonObject);
+
+			if (FeatureFlagManagerUtil.isEnabled(
+					themeDisplay.getCompanyId(), "LPD-19955") &&
+				!_hasViewPermission(listObjectReference, themeDisplay)) {
+
+				return Collections.emptyList();
+			}
+
 			DefaultLayoutListRetrieverContext
 				defaultLayoutListRetrieverContext =
 					new DefaultLayoutListRetrieverContext();
@@ -831,14 +862,13 @@ public class FragmentEntryConfigurationParserImpl
 				}
 			}
 
-			defaultLayoutListRetrieverContext.setScopeGroupId(scopeGroupId);
+			defaultLayoutListRetrieverContext.setScopeGroupId(
+				themeDisplay.getScopeGroupId());
 			defaultLayoutListRetrieverContext.setSegmentsEntryIds(
 				segmentsEntryIds);
 
 			InfoPage<?> infoPage = layoutListRetriever.getInfoPage(
-				listObjectReferenceFactory.getListObjectReference(
-					companyId, scopeGroupId, jsonObject),
-				defaultLayoutListRetrieverContext);
+				listObjectReference, defaultLayoutListRetrieverContext);
 
 			return infoPage.getPageItems();
 		}
@@ -857,7 +887,32 @@ public class FragmentEntryConfigurationParserImpl
 		}
 
 		try {
-			return _jsonFactory.createJSONObject(value);
+			JSONObject jsonObject = _jsonFactory.createJSONObject(value);
+
+			ThemeDisplay themeDisplay = _getThemeDisplay();
+
+			if ((themeDisplay == null) ||
+				!FeatureFlagManagerUtil.isEnabled(
+					themeDisplay.getCompanyId(), "LPD-19955")) {
+
+				return jsonObject;
+			}
+
+			ListObjectReferenceFactory<?> listObjectReferenceFactory =
+				_listObjectReferenceFactoryRegistry.getListObjectReference(
+					jsonObject.getString("type"));
+
+			if ((listObjectReferenceFactory != null) &&
+				!_hasViewPermission(
+					listObjectReferenceFactory.getListObjectReference(
+						themeDisplay.getCompanyId(),
+						themeDisplay.getScopeGroupId(), jsonObject),
+					themeDisplay)) {
+
+				return _jsonFactory.createJSONObject();
+			}
+
+			return jsonObject;
 		}
 		catch (JSONException jsonException) {
 			if (_log.isDebugEnabled()) {
@@ -888,6 +943,17 @@ public class FragmentEntryConfigurationParserImpl
 			fragmentEntryMenuDisplayConfiguration.getRootItemLevel(),
 			fragmentEntryMenuDisplayConfiguration.getRootItemType(),
 			fragmentEntryMenuDisplayConfiguration.getSiteNavigationMenuId());
+	}
+
+	private ThemeDisplay _getThemeDisplay() {
+		ServiceContext serviceContext =
+			ServiceContextThreadLocal.getServiceContext();
+
+		if (serviceContext == null) {
+			return null;
+		}
+
+		return serviceContext.getThemeDisplay();
 	}
 
 	private Object _getURLValue(String value) {
@@ -937,6 +1003,61 @@ public class FragmentEntryConfigurationParserImpl
 
 			return null;
 		}
+	}
+
+	private Object _getViewableInfoItem(String className, Object infoItem)
+		throws Exception {
+
+		ThemeDisplay themeDisplay = _getThemeDisplay();
+
+		if ((infoItem == null) || (themeDisplay == null) ||
+			!FeatureFlagManagerUtil.isEnabled(
+				themeDisplay.getCompanyId(), "LPD-19955")) {
+
+			return infoItem;
+		}
+
+		InfoItemPermissionProvider<Object> infoItemPermissionProvider =
+			_infoItemServiceRegistry.getFirstInfoItemService(
+				InfoItemPermissionProvider.class, className);
+
+		if ((infoItemPermissionProvider != null) &&
+			!infoItemPermissionProvider.hasPermission(
+				themeDisplay.getPermissionChecker(), infoItem,
+				ActionKeys.VIEW)) {
+
+			return null;
+		}
+
+		return infoItem;
+	}
+
+	private boolean _hasViewPermission(
+		ListObjectReference listObjectReference, ThemeDisplay themeDisplay) {
+
+		if (listObjectReference == null) {
+			return false;
+		}
+
+		Class<? extends ListObjectReference> listObjectReferenceClass =
+			listObjectReference.getClass();
+
+		LayoutListPermissionProvider<ListObjectReference>
+			layoutListPermissionProvider =
+				(LayoutListPermissionProvider<ListObjectReference>)
+					_layoutListPermissionProviderRegistry.
+						getLayoutListPermissionProvider(
+							listObjectReferenceClass.getName());
+
+		if ((layoutListPermissionProvider == null) ||
+			layoutListPermissionProvider.hasPermission(
+				themeDisplay.getPermissionChecker(), listObjectReference,
+				ActionKeys.VIEW)) {
+
+			return true;
+		}
+
+		return false;
 	}
 
 	private boolean _isItemType(
@@ -1047,6 +1168,10 @@ public class FragmentEntryConfigurationParserImpl
 
 	@Reference
 	private Language _language;
+
+	@Reference
+	private LayoutListPermissionProviderRegistry
+		_layoutListPermissionProviderRegistry;
 
 	@Reference
 	private LayoutListRetrieverRegistry _layoutListRetrieverRegistry;
