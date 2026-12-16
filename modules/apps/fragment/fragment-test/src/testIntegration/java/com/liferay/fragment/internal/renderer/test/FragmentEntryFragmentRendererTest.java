@@ -7,7 +7,11 @@ package com.liferay.fragment.internal.renderer.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.asset.kernel.model.AssetCategory;
+import com.liferay.asset.kernel.model.AssetEntry;
 import com.liferay.asset.kernel.model.AssetVocabulary;
+import com.liferay.asset.kernel.service.AssetEntryLocalService;
+import com.liferay.asset.list.model.AssetListEntry;
+import com.liferay.asset.list.service.AssetListEntryLocalService;
 import com.liferay.asset.test.util.AssetTestUtil;
 import com.liferay.blogs.model.BlogsEntry;
 import com.liferay.blogs.service.BlogsEntryLocalService;
@@ -39,6 +43,7 @@ import com.liferay.info.field.type.OptionInfoFieldType;
 import com.liferay.info.field.type.SelectInfoFieldType;
 import com.liferay.info.form.InfoForm;
 import com.liferay.info.localized.InfoLocalizedValue;
+import com.liferay.item.selector.criteria.InfoListItemSelectorReturnType;
 import com.liferay.journal.constants.JournalFolderConstants;
 import com.liferay.journal.model.JournalArticle;
 import com.liferay.journal.test.util.JournalTestUtil;
@@ -53,6 +58,7 @@ import com.liferay.portal.configuration.module.configuration.ConfigurationProvid
 import com.liferay.portal.configuration.test.util.CompanyConfigurationTemporarySwapper;
 import com.liferay.portal.kernel.change.tracking.CTCollectionThreadLocal;
 import com.liferay.portal.kernel.exception.InfoFormException;
+import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
@@ -61,18 +67,26 @@ import com.liferay.portal.kernel.launch.LaunchSetThreadLocal;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.model.LayoutSet;
+import com.liferay.portal.kernel.model.ResourceConstants;
+import com.liferay.portal.kernel.model.User;
+import com.liferay.portal.kernel.model.role.RoleConstants;
 import com.liferay.portal.kernel.repository.model.FileEntry;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
+import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
 import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
+import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.servlet.SessionErrors;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.test.TestInfo;
+import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
+import com.liferay.portal.kernel.test.util.RoleTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
@@ -93,6 +107,7 @@ import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
 import com.liferay.portal.struts.Definition;
 import com.liferay.portal.struts.TilesUtil;
+import com.liferay.portal.test.rule.FeatureFlag;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
@@ -301,6 +316,78 @@ public class FragmentEntryFragmentRendererTest {
 		Assert.assertFalse(content, content.contains(nonce));
 		Assert.assertEquals(
 			content, 2, StringUtil.count(content, "data-lfr-nonce"));
+	}
+
+	@FeatureFlag(enable = false, value = "LPD-19955")
+	@Test
+	public void testCacheableFragmentEntryLinkWithMappedEditable()
+		throws Exception {
+
+		JournalArticle journalArticle = _addJournalArticle();
+
+		FragmentEntryLink fragmentEntryLink = _addFragmentEntryLink(
+			null,
+			JSONUtil.put(
+				FragmentEntryProcessorConstants.
+					KEY_EDITABLE_FRAGMENT_ENTRY_PROCESSOR,
+				JSONUtil.put(
+					"heading",
+					JSONUtil.put(
+						"className", JournalArticle.class.getName()
+					).put(
+						"classNameId",
+						_portal.getClassNameId(JournalArticle.class)
+					).put(
+						"classPK", journalArticle.getResourcePrimKey()
+					).put(
+						"fieldId", "title"
+					))
+			).toString(),
+			_HTML_HEADING);
+
+		_renderFragmentEntryLink(fragmentEntryLink);
+
+		String content = _fragmentEntryLinkCache.getFragmentEntryLinkContent(
+			fragmentEntryLink, _locale);
+
+		Assert.assertTrue(
+			content, content.contains(journalArticle.getTitle(_locale)));
+	}
+
+	@FeatureFlag("LPD-19955")
+	@Test
+	public void testCacheableFragmentEntryLinkWithoutMappedContent()
+		throws Exception {
+
+		FragmentEntryLink fragmentEntryLink = _addFragmentEntryLink(
+			_getConfiguration("collectionSelector", "itemSelector"),
+			JSONUtil.put(
+				FragmentEntryProcessorConstants.
+					KEY_EDITABLE_FRAGMENT_ENTRY_PROCESSOR,
+				JSONUtil.put(
+					"heading",
+					JSONUtil.put(
+						"config", JSONUtil.put("href", "https://liferay.com")
+					).put(
+						LocaleUtil.toLanguageId(_locale), "Heading Example"
+					))
+			).put(
+				FragmentEntryProcessorConstants.
+					KEY_FREEMARKER_FRAGMENT_ENTRY_PROCESSOR,
+				JSONUtil.put(
+					"collectionSelector", JSONFactoryUtil.createJSONObject()
+				).put(
+					"itemSelector", JSONFactoryUtil.createJSONObject()
+				)
+			).toString(),
+			_HTML_HEADING);
+
+		_renderFragmentEntryLink(fragmentEntryLink);
+
+		String content = _fragmentEntryLinkCache.getFragmentEntryLinkContent(
+			fragmentEntryLink, _locale);
+
+		Assert.assertTrue(content, content.contains("Heading Example"));
 	}
 
 	@Test
@@ -557,6 +644,237 @@ public class FragmentEntryFragmentRendererTest {
 				_serviceContext);
 
 		_testRenderWithNonce(fragmentEntryLink, RandomTestUtil.randomString());
+	}
+
+	@FeatureFlag("LPD-19955")
+	@Test
+	public void testNoncacheableFragmentEntryLinkWithCollectionSelector()
+		throws Exception {
+
+		JournalArticle journalArticle1 = _addJournalArticle();
+
+		JournalArticle journalArticle2 = _addJournalArticle();
+
+		RoleTestUtil.removeResourcePermission(
+			RoleConstants.GUEST, JournalArticle.class.getName(),
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(journalArticle2.getResourcePrimKey()),
+			ActionKeys.VIEW);
+
+		AssetEntry assetEntry1 = _assetEntryLocalService.getEntry(
+			JournalArticle.class.getName(),
+			journalArticle1.getResourcePrimKey());
+		AssetEntry assetEntry2 = _assetEntryLocalService.getEntry(
+			JournalArticle.class.getName(),
+			journalArticle2.getResourcePrimKey());
+
+		AssetListEntry assetListEntry =
+			_assetListEntryLocalService.addManualAssetListEntry(
+				null, TestPropsValues.getUserId(), _group.getGroupId(),
+				RandomTestUtil.randomString(),
+				new long[] {assetEntry1.getEntryId(), assetEntry2.getEntryId()},
+				_serviceContext);
+
+		FragmentEntryLink fragmentEntryLink = _addFragmentEntryLink(
+			_getConfiguration("collectionSelector"),
+			JSONUtil.put(
+				FragmentEntryProcessorConstants.
+					KEY_FREEMARKER_FRAGMENT_ENTRY_PROCESSOR,
+				JSONUtil.put(
+					"collectionSelector",
+					JSONUtil.put(
+						"classNameId",
+						_portal.getClassNameId(AssetListEntry.class)
+					).put(
+						"classPK", assetListEntry.getAssetListEntryId()
+					).put(
+						"itemType", assetListEntry.getAssetEntryType()
+					).put(
+						"title", assetListEntry.getTitle()
+					).put(
+						"type", InfoListItemSelectorReturnType.class.getName()
+					))
+			).toString(),
+			"[#list collectionSelectorObjectList as item]${item.title}" +
+				"[/#list]");
+
+		_assertRenderedContent(
+			fragmentEntryLink, _locale, journalArticle2.getTitle(_locale));
+
+		String content = _getRenderedContent(
+			fragmentEntryLink, _locale,
+			_userLocalService.getGuestUser(TestPropsValues.getCompanyId()));
+
+		Assert.assertTrue(
+			content, content.contains(journalArticle1.getTitle(_locale)));
+
+		RoleTestUtil.removeResourcePermission(
+			RoleConstants.GUEST, AssetListEntry.class.getName(),
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(assetListEntry.getAssetListEntryId()),
+			ActionKeys.VIEW);
+
+		_assertRenderedContent(
+			fragmentEntryLink, _locale, assetListEntry.getTitle());
+		_assertRenderedContent(
+			fragmentEntryLink, _locale, journalArticle1.getTitle(_locale));
+	}
+
+	@FeatureFlag("LPD-19955")
+	@Test
+	public void testNoncacheableFragmentEntryLinkWithItemSelector()
+		throws Exception {
+
+		JournalArticle journalArticle = _addJournalArticle();
+
+		RoleTestUtil.removeResourcePermission(
+			RoleConstants.GUEST, JournalArticle.class.getName(),
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(journalArticle.getResourcePrimKey()),
+			ActionKeys.VIEW);
+
+		String title = journalArticle.getTitle(_locale);
+
+		_assertRenderedContent(
+			_addFragmentEntryLink(
+				_getConfiguration("itemSelector"),
+				JSONUtil.put(
+					FragmentEntryProcessorConstants.
+						KEY_FREEMARKER_FRAGMENT_ENTRY_PROCESSOR,
+					JSONUtil.put(
+						"itemSelector",
+						JSONUtil.put(
+							"className", JournalArticle.class.getName()
+						).put(
+							"classNameId",
+							_portal.getClassNameId(JournalArticle.class)
+						).put(
+							"classPK", journalArticle.getResourcePrimKey()
+						).put(
+							"title", title
+						))
+				).toString(),
+				_HTML_ITEM_SELECTOR),
+			_locale, title);
+		_assertRenderedContent(
+			_addFragmentEntryLink(
+				_getConfiguration("itemSelector"),
+				JSONUtil.put(
+					FragmentEntryProcessorConstants.
+						KEY_FREEMARKER_FRAGMENT_ENTRY_PROCESSOR,
+					JSONUtil.put(
+						"itemSelector",
+						JSONUtil.put(
+							"className", JournalArticle.class.getName()
+						).put(
+							"classNameId",
+							_portal.getClassNameId(JournalArticle.class)
+						).put(
+							"externalReferenceCode",
+							journalArticle.getExternalReferenceCode()
+						).put(
+							"title", title
+						))
+				).toString(),
+				_HTML_ITEM_SELECTOR),
+			_locale, title);
+	}
+
+	@FeatureFlag("LPD-19955")
+	@Test
+	public void testNoncacheableFragmentEntryLinkWithMappedEditable()
+		throws Exception {
+
+		JournalArticle journalArticle = _addJournalArticle();
+
+		RoleTestUtil.removeResourcePermission(
+			RoleConstants.GUEST, JournalArticle.class.getName(),
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(journalArticle.getResourcePrimKey()),
+			ActionKeys.VIEW);
+
+		String title = journalArticle.getTitle(_locale);
+
+		_assertRenderedContent(
+			_addFragmentEntryLink(
+				null,
+				JSONUtil.put(
+					FragmentEntryProcessorConstants.
+						KEY_EDITABLE_FRAGMENT_ENTRY_PROCESSOR,
+					JSONUtil.put(
+						"heading",
+						JSONUtil.put(
+							"className", JournalArticle.class.getName()
+						).put(
+							"classNameId",
+							_portal.getClassNameId(JournalArticle.class)
+						).put(
+							"classPK", journalArticle.getResourcePrimKey()
+						).put(
+							"fieldId", "title"
+						))
+				).toString(),
+				_HTML_HEADING),
+			_locale, title);
+		_assertRenderedContent(
+			_addFragmentEntryLink(
+				null,
+				JSONUtil.put(
+					FragmentEntryProcessorConstants.
+						KEY_EDITABLE_FRAGMENT_ENTRY_PROCESSOR,
+					JSONUtil.put(
+						"heading",
+						JSONUtil.put(
+							"className", JournalArticle.class.getName()
+						).put(
+							"classNameId",
+							_portal.getClassNameId(JournalArticle.class)
+						).put(
+							"externalReferenceCode",
+							journalArticle.getExternalReferenceCode()
+						).put(
+							"fieldId", "title"
+						))
+				).toString(),
+				_HTML_HEADING),
+			_locale, title);
+
+		FragmentEntryLink fragmentEntryLink = _addFragmentEntryLink(
+			null,
+			JSONUtil.put(
+				FragmentEntryProcessorConstants.
+					KEY_EDITABLE_FRAGMENT_ENTRY_PROCESSOR,
+				JSONUtil.put(
+					"link",
+					JSONUtil.put(
+						"config",
+						JSONUtil.put(
+							LocaleUtil.toLanguageId(LocaleUtil.SPAIN),
+							JSONUtil.put(
+								"className", JournalArticle.class.getName()
+							).put(
+								"classNameId",
+								_portal.getClassNameId(JournalArticle.class)
+							).put(
+								"classPK", journalArticle.getResourcePrimKey()
+							).put(
+								"fieldId", "title"
+							))
+					).put(
+						"defaultValue", "Link"
+					))
+			).toString(),
+			"<a data-lfr-editable-id=\"link\" data-lfr-editable-type=" +
+				"\"link\" href=\"#\">Link</a>");
+
+		_assertRenderedContent(fragmentEntryLink, LocaleUtil.SPAIN, title);
+
+		_getRenderedContent(
+			fragmentEntryLink, _locale, TestPropsValues.getUser());
+
+		Assert.assertNull(
+			_fragmentEntryLinkCache.getFragmentEntryLinkContent(
+				fragmentEntryLink, _locale));
 	}
 
 	@Test
@@ -1001,6 +1319,23 @@ public class FragmentEntryFragmentRendererTest {
 			new byte[0], null, null, null, _serviceContext);
 	}
 
+	private FragmentEntryLink _addFragmentEntryLink(
+			String configuration, String editableValues, String html)
+		throws Exception {
+
+		FragmentEntry fragmentEntry = _getFragmentEntry(true);
+
+		return _fragmentEntryLinkLocalService.addFragmentEntryLink(
+			null, TestPropsValues.getUserId(), _group.getGroupId(), null,
+			fragmentEntry.getExternalReferenceCode(),
+			ScopeUtil.getItemScopeExternalReferenceCode(
+				fragmentEntry.getGroupId(), _group.getGroupId()),
+			_defaultSegmentsExperienceId, _layout.getPlid(),
+			fragmentEntry.getCss(), html, fragmentEntry.getJs(), configuration,
+			editableValues, StringPool.BLANK, 0, null, fragmentEntry.getType(),
+			_serviceContext);
+	}
+
 	private FragmentEntryLink _addHTMLFragmentEntryLink(JSONObject jsonObject)
 		throws Exception {
 
@@ -1068,6 +1403,47 @@ public class FragmentEntryFragmentRendererTest {
 		Assert.assertTrue(content, content.contains(expected));
 	}
 
+	private void _assertRenderedContent(
+			FragmentEntryLink fragmentEntryLink, Locale locale,
+			String restrictedContent)
+		throws Exception {
+
+		User guestUser = _userLocalService.getGuestUser(
+			TestPropsValues.getCompanyId());
+
+		String content = _getRenderedContent(
+			fragmentEntryLink, locale, guestUser);
+
+		Assert.assertFalse(content, content.contains(restrictedContent));
+
+		content = _getRenderedContent(
+			fragmentEntryLink, locale, TestPropsValues.getUser());
+
+		Assert.assertTrue(content, content.contains(restrictedContent));
+
+		content = _getRenderedContent(fragmentEntryLink, locale, guestUser);
+
+		Assert.assertFalse(content, content.contains(restrictedContent));
+	}
+
+	private String _getConfiguration(String... types) {
+		JSONArray fieldsJSONArray = JSONFactoryUtil.createJSONArray();
+
+		for (String type : types) {
+			fieldsJSONArray.put(
+				JSONUtil.put(
+					"name", type
+				).put(
+					"type", type
+				));
+		}
+
+		return JSONUtil.put(
+			"fieldSets",
+			JSONUtil.putAll(JSONUtil.put("fields", fieldsJSONArray))
+		).toString();
+	}
+
 	private Dictionary<String, Object>
 			_getFragmentCacheConfigurationProperties()
 		throws Exception {
@@ -1132,6 +1508,57 @@ public class FragmentEntryFragmentRendererTest {
 			WebKeys.THEME_DISPLAY, _getThemeDisplay(httpServletRequest));
 
 		return httpServletRequest;
+	}
+
+	private String _getRenderedContent(
+			FragmentEntryLink fragmentEntryLink, Locale locale, User user)
+		throws Exception {
+
+		MockHttpServletRequest mockHttpServletRequest =
+			new MockHttpServletRequest();
+
+		_setThemeDisplay(mockHttpServletRequest, "localhost");
+
+		ThemeDisplay themeDisplay =
+			(ThemeDisplay)mockHttpServletRequest.getAttribute(
+				WebKeys.THEME_DISPLAY);
+
+		PermissionChecker permissionChecker =
+			PermissionCheckerFactoryUtil.create(user);
+
+		themeDisplay.setPermissionChecker(permissionChecker);
+
+		themeDisplay.setRealUser(user);
+		themeDisplay.setUser(user);
+
+		ServiceContext serviceContext = new ServiceContext();
+
+		serviceContext.setCompanyId(TestPropsValues.getCompanyId());
+		serviceContext.setRequest(mockHttpServletRequest);
+		serviceContext.setScopeGroupId(_group.getGroupId());
+		serviceContext.setUserId(user.getUserId());
+
+		ServiceContextThreadLocal.pushServiceContext(serviceContext);
+
+		DefaultFragmentRendererContext defaultFragmentRendererContext =
+			new DefaultFragmentRendererContext(fragmentEntryLink);
+
+		defaultFragmentRendererContext.setLocale(locale);
+
+		MockHttpServletResponse mockHttpServletResponse =
+			new MockHttpServletResponse();
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, permissionChecker)) {
+
+			_fragmentRenderer.render(
+				defaultFragmentRendererContext, mockHttpServletRequest,
+				mockHttpServletResponse);
+		}
+
+		ServiceContextThreadLocal.popServiceContext();
+
+		return mockHttpServletResponse.getContentAsString();
 	}
 
 	private String _getRenderedContent(
@@ -1377,6 +1804,19 @@ public class FragmentEntryFragmentRendererTest {
 		Assert.assertEquals(nonce, scriptElement.attr("nonce"));
 	}
 
+	private static final String _HTML_HEADING =
+		"<h1 data-lfr-editable-id=\"heading\" data-lfr-editable-type=" +
+			"\"text\">Heading</h1>";
+
+	private static final String _HTML_ITEM_SELECTOR =
+		"[#if itemSelectorObject??]${itemSelectorObject.title}[/#if]";
+
+	@Inject
+	private AssetEntryLocalService _assetEntryLocalService;
+
+	@Inject
+	private AssetListEntryLocalService _assetListEntryLocalService;
+
 	@Inject
 	private BlogsEntryLocalService _blogsEntryLocalService;
 
@@ -1436,5 +1876,8 @@ public class FragmentEntryFragmentRendererTest {
 	private SegmentsExperienceLocalService _segmentsExperienceLocalService;
 
 	private ServiceContext _serviceContext;
+
+	@Inject
+	private UserLocalService _userLocalService;
 
 }
