@@ -37,15 +37,16 @@ import java.util.function.Supplier;
  */
 @Generated("")
 @GraphQLName(
-	description = "Represents a content set provider (repeatable fields collection provider) that returns the values of a repeatable field or fieldset of an item.",
+	description = "Represents a content set provider that returns the values of a repeatable field or fieldset of an item.",
 	value = "RepeatableFieldContentSetProvider"
 )
 @io.swagger.v3.oas.annotations.media.Schema(
-	description = "Represents a content set provider (repeatable fields collection provider) that returns the values of a repeatable field or fieldset of an item."
+	description = "Represents a content set provider that returns the values of a repeatable field or fieldset of an item."
 )
 @JsonFilter("Liferay.Vulcan")
 @XmlRootElement(name = "RepeatableFieldContentSetProvider")
-public class RepeatableFieldContentSetProvider implements Serializable {
+public class RepeatableFieldContentSetProvider
+	extends ContentSetProvider implements Serializable {
 
 	public static RepeatableFieldContentSetProvider toDTO(String json) {
 		return ObjectMapperUtil.readValue(
@@ -101,31 +102,31 @@ public class RepeatableFieldContentSetProvider implements Serializable {
 	private Supplier<String> _fieldNameSupplier;
 
 	@io.swagger.v3.oas.annotations.media.Schema(
-		description = "The subtype of the item that contains the repeatable field."
+		description = "The subtype of the item that contains the repeatable field or fieldset."
 	)
-	public String getItemSubtype() {
-		if (_itemSubtypeSupplier != null) {
-			itemSubtype = _itemSubtypeSupplier.get();
+	public String getSourceItemSubtype() {
+		if (_sourceItemSubtypeSupplier != null) {
+			sourceItemSubtype = _sourceItemSubtypeSupplier.get();
 
-			_itemSubtypeSupplier = null;
+			_sourceItemSubtypeSupplier = null;
 		}
 
-		return itemSubtype;
+		return sourceItemSubtype;
 	}
 
-	public void setItemSubtype(String itemSubtype) {
-		this.itemSubtype = itemSubtype;
+	public void setSourceItemSubtype(String sourceItemSubtype) {
+		this.sourceItemSubtype = sourceItemSubtype;
 
-		_itemSubtypeSupplier = null;
+		_sourceItemSubtypeSupplier = null;
 	}
 
 	@JsonIgnore
-	public void setItemSubtype(
-		UnsafeSupplier<String, Exception> itemSubtypeUnsafeSupplier) {
+	public void setSourceItemSubtype(
+		UnsafeSupplier<String, Exception> sourceItemSubtypeUnsafeSupplier) {
 
-		_itemSubtypeSupplier = () -> {
+		_sourceItemSubtypeSupplier = () -> {
 			try {
-				return itemSubtypeUnsafeSupplier.get();
+				return sourceItemSubtypeUnsafeSupplier.get();
 			}
 			catch (RuntimeException runtimeException) {
 				throw runtimeException;
@@ -137,40 +138,40 @@ public class RepeatableFieldContentSetProvider implements Serializable {
 	}
 
 	@GraphQLField(
-		description = "The subtype of the item that contains the repeatable field."
+		description = "The subtype of the item that contains the repeatable field or fieldset."
 	)
 	@JsonProperty(access = JsonProperty.Access.READ_ONLY)
-	protected String itemSubtype;
+	protected String sourceItemSubtype;
 
 	@JsonIgnore
-	private Supplier<String> _itemSubtypeSupplier;
+	private Supplier<String> _sourceItemSubtypeSupplier;
 
 	@io.swagger.v3.oas.annotations.media.Schema(
-		description = "The class name of the item that contains the repeatable field."
+		description = "The class name of the item that contains the repeatable field or fieldset."
 	)
-	public String getItemType() {
-		if (_itemTypeSupplier != null) {
-			itemType = _itemTypeSupplier.get();
+	public String getSourceItemType() {
+		if (_sourceItemTypeSupplier != null) {
+			sourceItemType = _sourceItemTypeSupplier.get();
 
-			_itemTypeSupplier = null;
+			_sourceItemTypeSupplier = null;
 		}
 
-		return itemType;
+		return sourceItemType;
 	}
 
-	public void setItemType(String itemType) {
-		this.itemType = itemType;
+	public void setSourceItemType(String sourceItemType) {
+		this.sourceItemType = sourceItemType;
 
-		_itemTypeSupplier = null;
+		_sourceItemTypeSupplier = null;
 	}
 
 	@JsonIgnore
-	public void setItemType(
-		UnsafeSupplier<String, Exception> itemTypeUnsafeSupplier) {
+	public void setSourceItemType(
+		UnsafeSupplier<String, Exception> sourceItemTypeUnsafeSupplier) {
 
-		_itemTypeSupplier = () -> {
+		_sourceItemTypeSupplier = () -> {
 			try {
-				return itemTypeUnsafeSupplier.get();
+				return sourceItemTypeUnsafeSupplier.get();
 			}
 			catch (RuntimeException runtimeException) {
 				throw runtimeException;
@@ -182,99 +183,13 @@ public class RepeatableFieldContentSetProvider implements Serializable {
 	}
 
 	@GraphQLField(
-		description = "The class name of the item that contains the repeatable field."
+		description = "The class name of the item that contains the repeatable field or fieldset."
 	)
 	@JsonProperty(access = JsonProperty.Access.READ_ONLY)
-	protected String itemType;
+	protected String sourceItemType;
 
 	@JsonIgnore
-	private Supplier<String> _itemTypeSupplier;
-
-	@io.swagger.v3.oas.annotations.media.Schema(
-		description = "The repeatable field content set provider's key."
-	)
-	public String getKey() {
-		if (_keySupplier != null) {
-			key = _keySupplier.get();
-
-			_keySupplier = null;
-		}
-
-		return key;
-	}
-
-	public void setKey(String key) {
-		this.key = key;
-
-		_keySupplier = null;
-	}
-
-	@JsonIgnore
-	public void setKey(UnsafeSupplier<String, Exception> keyUnsafeSupplier) {
-		_keySupplier = () -> {
-			try {
-				return keyUnsafeSupplier.get();
-			}
-			catch (RuntimeException runtimeException) {
-				throw runtimeException;
-			}
-			catch (Exception exception) {
-				throw new RuntimeException(exception);
-			}
-		};
-	}
-
-	@GraphQLField(
-		description = "The repeatable field content set provider's key."
-	)
-	@JsonProperty(access = JsonProperty.Access.READ_ONLY)
-	protected String key;
-
-	@JsonIgnore
-	private Supplier<String> _keySupplier;
-
-	@io.swagger.v3.oas.annotations.media.Schema(
-		description = "The repeatable field or fieldset's title."
-	)
-	public String getTitle() {
-		if (_titleSupplier != null) {
-			title = _titleSupplier.get();
-
-			_titleSupplier = null;
-		}
-
-		return title;
-	}
-
-	public void setTitle(String title) {
-		this.title = title;
-
-		_titleSupplier = null;
-	}
-
-	@JsonIgnore
-	public void setTitle(
-		UnsafeSupplier<String, Exception> titleUnsafeSupplier) {
-
-		_titleSupplier = () -> {
-			try {
-				return titleUnsafeSupplier.get();
-			}
-			catch (RuntimeException runtimeException) {
-				throw runtimeException;
-			}
-			catch (Exception exception) {
-				throw new RuntimeException(exception);
-			}
-		};
-	}
-
-	@GraphQLField(description = "The repeatable field or fieldset's title.")
-	@JsonProperty(access = JsonProperty.Access.READ_ONLY)
-	protected String title;
-
-	@JsonIgnore
-	private Supplier<String> _titleSupplier;
+	private Supplier<String> _sourceItemTypeSupplier;
 
 	@Override
 	public boolean equals(Object object) {
@@ -321,34 +236,34 @@ public class RepeatableFieldContentSetProvider implements Serializable {
 			sb.append("\"");
 		}
 
-		String itemSubtype = getItemSubtype();
+		String sourceItemSubtype = getSourceItemSubtype();
 
-		if (itemSubtype != null) {
+		if (sourceItemSubtype != null) {
 			if (sb.length() > 1) {
 				sb.append(", ");
 			}
 
-			sb.append("\"itemSubtype\": ");
+			sb.append("\"sourceItemSubtype\": ");
 
 			sb.append("\"");
 
-			sb.append(_escape(itemSubtype));
+			sb.append(_escape(sourceItemSubtype));
 
 			sb.append("\"");
 		}
 
-		String itemType = getItemType();
+		String sourceItemType = getSourceItemType();
 
-		if (itemType != null) {
+		if (sourceItemType != null) {
 			if (sb.length() > 1) {
 				sb.append(", ");
 			}
 
-			sb.append("\"itemType\": ");
+			sb.append("\"sourceItemType\": ");
 
 			sb.append("\"");
 
-			sb.append(_escape(itemType));
+			sb.append(_escape(sourceItemType));
 
 			sb.append("\"");
 		}
@@ -382,6 +297,20 @@ public class RepeatableFieldContentSetProvider implements Serializable {
 
 			sb.append(_escape(title));
 
+			sb.append("\"");
+		}
+
+		Type type = getType();
+
+		if (type != null) {
+			if (sb.length() > 1) {
+				sb.append(", ");
+			}
+
+			sb.append("\"type\": ");
+
+			sb.append("\"");
+			sb.append(type);
 			sb.append("\"");
 		}
 
@@ -507,4 +436,4 @@ public class RepeatableFieldContentSetProvider implements Serializable {
 	private Map<String, Serializable> _extendedProperties;
 
 }
-// LIFERAY-REST-BUILDER-HASH:1988470861
+// LIFERAY-REST-BUILDER-HASH:1011762258

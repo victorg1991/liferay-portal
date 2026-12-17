@@ -20,7 +20,7 @@ import java.util.Objects;
  */
 @Generated("")
 public class RepeatableFieldContentSetProvider
-	implements Cloneable, Serializable {
+	extends ContentSetProvider implements Cloneable, Serializable {
 
 	public static RepeatableFieldContentSetProvider toDTO(String json) {
 		return RepeatableFieldContentSetProviderSerDes.toDTO(json);
@@ -47,87 +47,47 @@ public class RepeatableFieldContentSetProvider
 
 	protected String fieldName;
 
-	public String getItemSubtype() {
-		return itemSubtype;
+	public String getSourceItemSubtype() {
+		return sourceItemSubtype;
 	}
 
-	public void setItemSubtype(String itemSubtype) {
-		this.itemSubtype = itemSubtype;
+	public void setSourceItemSubtype(String sourceItemSubtype) {
+		this.sourceItemSubtype = sourceItemSubtype;
 	}
 
-	public void setItemSubtype(
-		UnsafeSupplier<String, Exception> itemSubtypeUnsafeSupplier) {
+	public void setSourceItemSubtype(
+		UnsafeSupplier<String, Exception> sourceItemSubtypeUnsafeSupplier) {
 
 		try {
-			itemSubtype = itemSubtypeUnsafeSupplier.get();
+			sourceItemSubtype = sourceItemSubtypeUnsafeSupplier.get();
 		}
 		catch (Exception e) {
 			throw new RuntimeException(e);
 		}
 	}
 
-	protected String itemSubtype;
+	protected String sourceItemSubtype;
 
-	public String getItemType() {
-		return itemType;
+	public String getSourceItemType() {
+		return sourceItemType;
 	}
 
-	public void setItemType(String itemType) {
-		this.itemType = itemType;
+	public void setSourceItemType(String sourceItemType) {
+		this.sourceItemType = sourceItemType;
 	}
 
-	public void setItemType(
-		UnsafeSupplier<String, Exception> itemTypeUnsafeSupplier) {
+	public void setSourceItemType(
+		UnsafeSupplier<String, Exception> sourceItemTypeUnsafeSupplier) {
 
 		try {
-			itemType = itemTypeUnsafeSupplier.get();
+			sourceItemType = sourceItemTypeUnsafeSupplier.get();
 		}
 		catch (Exception e) {
 			throw new RuntimeException(e);
 		}
 	}
 
-	protected String itemType;
-
-	public String getKey() {
-		return key;
-	}
-
-	public void setKey(String key) {
-		this.key = key;
-	}
-
-	public void setKey(UnsafeSupplier<String, Exception> keyUnsafeSupplier) {
-		try {
-			key = keyUnsafeSupplier.get();
-		}
-		catch (Exception e) {
-			throw new RuntimeException(e);
-		}
-	}
-
-	protected String key;
-
-	public String getTitle() {
-		return title;
-	}
-
-	public void setTitle(String title) {
-		this.title = title;
-	}
-
-	public void setTitle(
-		UnsafeSupplier<String, Exception> titleUnsafeSupplier) {
-
-		try {
-			title = titleUnsafeSupplier.get();
-		}
-		catch (Exception e) {
-			throw new RuntimeException(e);
-		}
-	}
-
-	protected String title;
+	protected String sourceItemType;
 
 	@Override
 	public RepeatableFieldContentSetProvider clone()
@@ -165,4 +125,4 @@ public class RepeatableFieldContentSetProvider
 	}
 
 }
-// LIFERAY-REST-BUILDER-HASH:1738451975
+// LIFERAY-REST-BUILDER-HASH:515746178

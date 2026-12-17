@@ -6,6 +6,9 @@
 package com.liferay.headless.delivery.client.serdes.v1_0;
 
 import com.liferay.headless.delivery.client.dto.v1_0.ContentSetProvider;
+import com.liferay.headless.delivery.client.dto.v1_0.DefaultContentSetProvider;
+import com.liferay.headless.delivery.client.dto.v1_0.RelatedContentSetProvider;
+import com.liferay.headless.delivery.client.dto.v1_0.RepeatableFieldContentSetProvider;
 import com.liferay.headless.delivery.client.json.BaseJSONParser;
 
 import jakarta.annotation.Generated;
@@ -43,69 +46,31 @@ public class ContentSetProviderSerDes {
 			return "null";
 		}
 
-		StringBuilder sb = new StringBuilder();
+		ContentSetProvider.Type type = contentSetProvider.getType();
 
-		sb.append("{");
+		if (type != null) {
+			String typeString = type.toString();
 
-		if (contentSetProvider.getItemSubtype() != null) {
-			if (sb.length() > 1) {
-				sb.append(", ");
+			if (typeString.equals("DefaultContentSetProvider")) {
+				return DefaultContentSetProviderSerDes.toJSON(
+					(DefaultContentSetProvider)contentSetProvider);
 			}
 
-			sb.append("\"itemSubtype\": ");
-
-			sb.append("\"");
-
-			sb.append(_escape(contentSetProvider.getItemSubtype()));
-
-			sb.append("\"");
-		}
-
-		if (contentSetProvider.getItemType() != null) {
-			if (sb.length() > 1) {
-				sb.append(", ");
+			if (typeString.equals("RelatedContentSetProvider")) {
+				return RelatedContentSetProviderSerDes.toJSON(
+					(RelatedContentSetProvider)contentSetProvider);
 			}
 
-			sb.append("\"itemType\": ");
-
-			sb.append("\"");
-
-			sb.append(_escape(contentSetProvider.getItemType()));
-
-			sb.append("\"");
-		}
-
-		if (contentSetProvider.getKey() != null) {
-			if (sb.length() > 1) {
-				sb.append(", ");
+			if (typeString.equals("RepeatableFieldContentSetProvider")) {
+				return RepeatableFieldContentSetProviderSerDes.toJSON(
+					(RepeatableFieldContentSetProvider)contentSetProvider);
 			}
 
-			sb.append("\"key\": ");
-
-			sb.append("\"");
-
-			sb.append(_escape(contentSetProvider.getKey()));
-
-			sb.append("\"");
+			throw new IllegalArgumentException("Unknown type " + typeString);
 		}
-
-		if (contentSetProvider.getTitle() != null) {
-			if (sb.length() > 1) {
-				sb.append(", ");
-			}
-
-			sb.append("\"title\": ");
-
-			sb.append("\"");
-
-			sb.append(_escape(contentSetProvider.getTitle()));
-
-			sb.append("\"");
+		else {
+			throw new IllegalArgumentException("Missing type parameter");
 		}
-
-		sb.append("}");
-
-		return sb.toString();
 	}
 
 	public static Map<String, Object> toMap(String json) {
@@ -124,23 +89,6 @@ public class ContentSetProviderSerDes {
 
 		Map<String, String> map = new TreeMap<>();
 
-		if (contentSetProvider.getItemSubtype() == null) {
-			map.put("itemSubtype", null);
-		}
-		else {
-			map.put(
-				"itemSubtype",
-				String.valueOf(contentSetProvider.getItemSubtype()));
-		}
-
-		if (contentSetProvider.getItemType() == null) {
-			map.put("itemType", null);
-		}
-		else {
-			map.put(
-				"itemType", String.valueOf(contentSetProvider.getItemType()));
-		}
-
 		if (contentSetProvider.getKey() == null) {
 			map.put("key", null);
 		}
@@ -155,6 +103,13 @@ public class ContentSetProviderSerDes {
 			map.put("title", String.valueOf(contentSetProvider.getTitle()));
 		}
 
+		if (contentSetProvider.getType() == null) {
+			map.put("type", null);
+		}
+		else {
+			map.put("type", String.valueOf(contentSetProvider.getType()));
+		}
+
 		return map;
 	}
 
@@ -163,7 +118,7 @@ public class ContentSetProviderSerDes {
 
 		@Override
 		protected ContentSetProvider createDTO() {
-			return new ContentSetProvider();
+			return null;
 		}
 
 		@Override
@@ -173,16 +128,13 @@ public class ContentSetProviderSerDes {
 
 		@Override
 		protected boolean parseMaps(String jsonParserFieldName) {
-			if (Objects.equals(jsonParserFieldName, "itemSubtype")) {
-				return false;
-			}
-			else if (Objects.equals(jsonParserFieldName, "itemType")) {
-				return false;
-			}
-			else if (Objects.equals(jsonParserFieldName, "key")) {
+			if (Objects.equals(jsonParserFieldName, "key")) {
 				return false;
 			}
 			else if (Objects.equals(jsonParserFieldName, "title")) {
+				return false;
+			}
+			else if (Objects.equals(jsonParserFieldName, "type")) {
 				return false;
 			}
 
@@ -190,23 +142,40 @@ public class ContentSetProviderSerDes {
 		}
 
 		@Override
+		public ContentSetProvider parseToDTO(String json) {
+			Map<String, Object> jsonMap = parseToMap(json);
+
+			Object type = jsonMap.get("type");
+
+			if (type != null) {
+				String typeString = type.toString();
+
+				if (typeString.equals("DefaultContentSetProvider")) {
+					return DefaultContentSetProvider.toDTO(json);
+				}
+
+				if (typeString.equals("RelatedContentSetProvider")) {
+					return RelatedContentSetProvider.toDTO(json);
+				}
+
+				if (typeString.equals("RepeatableFieldContentSetProvider")) {
+					return RepeatableFieldContentSetProvider.toDTO(json);
+				}
+
+				throw new IllegalArgumentException(
+					"Unknown type " + typeString);
+			}
+			else {
+				throw new IllegalArgumentException("Missing type parameter");
+			}
+		}
+
+		@Override
 		protected void setField(
 			ContentSetProvider contentSetProvider, String jsonParserFieldName,
 			Object jsonParserFieldValue) {
 
-			if (Objects.equals(jsonParserFieldName, "itemSubtype")) {
-				if (jsonParserFieldValue != null) {
-					contentSetProvider.setItemSubtype(
-						(String)jsonParserFieldValue);
-				}
-			}
-			else if (Objects.equals(jsonParserFieldName, "itemType")) {
-				if (jsonParserFieldValue != null) {
-					contentSetProvider.setItemType(
-						(String)jsonParserFieldValue);
-				}
-			}
-			else if (Objects.equals(jsonParserFieldName, "key")) {
+			if (Objects.equals(jsonParserFieldName, "key")) {
 				if (jsonParserFieldValue != null) {
 					contentSetProvider.setKey((String)jsonParserFieldValue);
 				}
@@ -214,6 +183,13 @@ public class ContentSetProviderSerDes {
 			else if (Objects.equals(jsonParserFieldName, "title")) {
 				if (jsonParserFieldValue != null) {
 					contentSetProvider.setTitle((String)jsonParserFieldValue);
+				}
+			}
+			else if (Objects.equals(jsonParserFieldName, "type")) {
+				if (jsonParserFieldValue != null) {
+					contentSetProvider.setType(
+						ContentSetProvider.Type.create(
+							(String)jsonParserFieldValue));
 				}
 			}
 		}
@@ -303,4 +279,4 @@ public class ContentSetProviderSerDes {
 	}
 
 }
-// LIFERAY-REST-BUILDER-HASH:-569006802
+// LIFERAY-REST-BUILDER-HASH:848808234

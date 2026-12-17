@@ -66,31 +66,33 @@ public class RepeatableFieldContentSetProviderSerDes {
 			sb.append("\"");
 		}
 
-		if (repeatableFieldContentSetProvider.getItemSubtype() != null) {
+		if (repeatableFieldContentSetProvider.getSourceItemSubtype() != null) {
 			if (sb.length() > 1) {
 				sb.append(", ");
 			}
 
-			sb.append("\"itemSubtype\": ");
+			sb.append("\"sourceItemSubtype\": ");
 
 			sb.append("\"");
 
 			sb.append(
-				_escape(repeatableFieldContentSetProvider.getItemSubtype()));
+				_escape(
+					repeatableFieldContentSetProvider.getSourceItemSubtype()));
 
 			sb.append("\"");
 		}
 
-		if (repeatableFieldContentSetProvider.getItemType() != null) {
+		if (repeatableFieldContentSetProvider.getSourceItemType() != null) {
 			if (sb.length() > 1) {
 				sb.append(", ");
 			}
 
-			sb.append("\"itemType\": ");
+			sb.append("\"sourceItemType\": ");
 
 			sb.append("\"");
 
-			sb.append(_escape(repeatableFieldContentSetProvider.getItemType()));
+			sb.append(
+				_escape(repeatableFieldContentSetProvider.getSourceItemType()));
 
 			sb.append("\"");
 		}
@@ -120,6 +122,18 @@ public class RepeatableFieldContentSetProviderSerDes {
 
 			sb.append(_escape(repeatableFieldContentSetProvider.getTitle()));
 
+			sb.append("\"");
+		}
+
+		if (repeatableFieldContentSetProvider.getType() != null) {
+			if (sb.length() > 1) {
+				sb.append(", ");
+			}
+
+			sb.append("\"type\": ");
+
+			sb.append("\"");
+			sb.append(repeatableFieldContentSetProvider.getType());
 			sb.append("\"");
 		}
 
@@ -155,24 +169,24 @@ public class RepeatableFieldContentSetProviderSerDes {
 					repeatableFieldContentSetProvider.getFieldName()));
 		}
 
-		if (repeatableFieldContentSetProvider.getItemSubtype() == null) {
-			map.put("itemSubtype", null);
+		if (repeatableFieldContentSetProvider.getSourceItemSubtype() == null) {
+			map.put("sourceItemSubtype", null);
 		}
 		else {
 			map.put(
-				"itemSubtype",
+				"sourceItemSubtype",
 				String.valueOf(
-					repeatableFieldContentSetProvider.getItemSubtype()));
+					repeatableFieldContentSetProvider.getSourceItemSubtype()));
 		}
 
-		if (repeatableFieldContentSetProvider.getItemType() == null) {
-			map.put("itemType", null);
+		if (repeatableFieldContentSetProvider.getSourceItemType() == null) {
+			map.put("sourceItemType", null);
 		}
 		else {
 			map.put(
-				"itemType",
+				"sourceItemType",
 				String.valueOf(
-					repeatableFieldContentSetProvider.getItemType()));
+					repeatableFieldContentSetProvider.getSourceItemType()));
 		}
 
 		if (repeatableFieldContentSetProvider.getKey() == null) {
@@ -191,6 +205,15 @@ public class RepeatableFieldContentSetProviderSerDes {
 			map.put(
 				"title",
 				String.valueOf(repeatableFieldContentSetProvider.getTitle()));
+		}
+
+		if (repeatableFieldContentSetProvider.getType() == null) {
+			map.put("type", null);
+		}
+		else {
+			map.put(
+				"type",
+				String.valueOf(repeatableFieldContentSetProvider.getType()));
 		}
 
 		return map;
@@ -214,16 +237,19 @@ public class RepeatableFieldContentSetProviderSerDes {
 			if (Objects.equals(jsonParserFieldName, "fieldName")) {
 				return false;
 			}
-			else if (Objects.equals(jsonParserFieldName, "itemSubtype")) {
+			else if (Objects.equals(jsonParserFieldName, "sourceItemSubtype")) {
 				return false;
 			}
-			else if (Objects.equals(jsonParserFieldName, "itemType")) {
+			else if (Objects.equals(jsonParserFieldName, "sourceItemType")) {
 				return false;
 			}
 			else if (Objects.equals(jsonParserFieldName, "key")) {
 				return false;
 			}
 			else if (Objects.equals(jsonParserFieldName, "title")) {
+				return false;
+			}
+			else if (Objects.equals(jsonParserFieldName, "type")) {
 				return false;
 			}
 
@@ -241,15 +267,15 @@ public class RepeatableFieldContentSetProviderSerDes {
 						(String)jsonParserFieldValue);
 				}
 			}
-			else if (Objects.equals(jsonParserFieldName, "itemSubtype")) {
+			else if (Objects.equals(jsonParserFieldName, "sourceItemSubtype")) {
 				if (jsonParserFieldValue != null) {
-					repeatableFieldContentSetProvider.setItemSubtype(
+					repeatableFieldContentSetProvider.setSourceItemSubtype(
 						(String)jsonParserFieldValue);
 				}
 			}
-			else if (Objects.equals(jsonParserFieldName, "itemType")) {
+			else if (Objects.equals(jsonParserFieldName, "sourceItemType")) {
 				if (jsonParserFieldValue != null) {
-					repeatableFieldContentSetProvider.setItemType(
+					repeatableFieldContentSetProvider.setSourceItemType(
 						(String)jsonParserFieldValue);
 				}
 			}
@@ -263,6 +289,13 @@ public class RepeatableFieldContentSetProviderSerDes {
 				if (jsonParserFieldValue != null) {
 					repeatableFieldContentSetProvider.setTitle(
 						(String)jsonParserFieldValue);
+				}
+			}
+			else if (Objects.equals(jsonParserFieldName, "type")) {
+				if (jsonParserFieldValue != null) {
+					repeatableFieldContentSetProvider.setType(
+						RepeatableFieldContentSetProvider.Type.create(
+							(String)jsonParserFieldValue));
 				}
 			}
 		}
@@ -352,4 +385,4 @@ public class RepeatableFieldContentSetProviderSerDes {
 	}
 
 }
-// LIFERAY-REST-BUILDER-HASH:-1260735617
+// LIFERAY-REST-BUILDER-HASH:-483837730

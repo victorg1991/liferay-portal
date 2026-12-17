@@ -75,7 +75,7 @@ public abstract class BaseContentSetProviderResourceImpl
 	 * curl -X 'GET' 'http://localhost:8080/o/headless-delivery/v1.0/sites/{siteId}/content-set-providers'  -u 'test@liferay.com:test'
 	 */
 	@io.swagger.v3.oas.annotations.Operation(
-		description = "Retrieves the content set providers available in the site, sorted by title. Results can be paginated and searched by title."
+		description = "Retrieves the content set providers available in the site, sorted by title. Without a source item type, only the DefaultContentSetProvider type applies. With a source item type, the RelatedContentSetProvider and RepeatableFieldContentSetProvider types for that item also apply. Results can be filtered by type, paginated, and searched by title."
 	)
 	@io.swagger.v3.oas.annotations.Parameters(
 		value = {
@@ -94,6 +94,18 @@ public abstract class BaseContentSetProviderResourceImpl
 			@io.swagger.v3.oas.annotations.Parameter(
 				in = io.swagger.v3.oas.annotations.enums.ParameterIn.QUERY,
 				name = "search"
+			),
+			@io.swagger.v3.oas.annotations.Parameter(
+				in = io.swagger.v3.oas.annotations.enums.ParameterIn.QUERY,
+				name = "sourceItemSubtype"
+			),
+			@io.swagger.v3.oas.annotations.Parameter(
+				in = io.swagger.v3.oas.annotations.enums.ParameterIn.QUERY,
+				name = "sourceItemType"
+			),
+			@io.swagger.v3.oas.annotations.Parameter(
+				in = io.swagger.v3.oas.annotations.enums.ParameterIn.QUERY,
+				name = "type"
 			)
 		}
 	)
@@ -114,6 +126,15 @@ public abstract class BaseContentSetProviderResourceImpl
 			@io.swagger.v3.oas.annotations.Parameter(hidden = true)
 			@jakarta.ws.rs.QueryParam("search")
 			String search,
+			@io.swagger.v3.oas.annotations.Parameter(hidden = true)
+			@jakarta.ws.rs.QueryParam("sourceItemSubtype")
+			String sourceItemSubtype,
+			@io.swagger.v3.oas.annotations.Parameter(hidden = true)
+			@jakarta.ws.rs.QueryParam("sourceItemType")
+			String sourceItemType,
+			@io.swagger.v3.oas.annotations.Parameter(hidden = true)
+			@jakarta.ws.rs.QueryParam("type")
+			String type,
 			@jakarta.ws.rs.core.Context Pagination pagination)
 		throws Exception {
 
@@ -134,6 +155,18 @@ public abstract class BaseContentSetProviderResourceImpl
 			@io.swagger.v3.oas.annotations.Parameter(
 				in = io.swagger.v3.oas.annotations.enums.ParameterIn.QUERY,
 				name = "search"
+			),
+			@io.swagger.v3.oas.annotations.Parameter(
+				in = io.swagger.v3.oas.annotations.enums.ParameterIn.QUERY,
+				name = "sourceItemSubtype"
+			),
+			@io.swagger.v3.oas.annotations.Parameter(
+				in = io.swagger.v3.oas.annotations.enums.ParameterIn.QUERY,
+				name = "sourceItemType"
+			),
+			@io.swagger.v3.oas.annotations.Parameter(
+				in = io.swagger.v3.oas.annotations.enums.ParameterIn.QUERY,
+				name = "type"
 			),
 			@io.swagger.v3.oas.annotations.Parameter(
 				in = io.swagger.v3.oas.annotations.enums.ParameterIn.QUERY,
@@ -167,6 +200,15 @@ public abstract class BaseContentSetProviderResourceImpl
 			@io.swagger.v3.oas.annotations.Parameter(hidden = true)
 			@jakarta.ws.rs.QueryParam("search")
 			String search,
+			@io.swagger.v3.oas.annotations.Parameter(hidden = true)
+			@jakarta.ws.rs.QueryParam("sourceItemSubtype")
+			String sourceItemSubtype,
+			@io.swagger.v3.oas.annotations.Parameter(hidden = true)
+			@jakarta.ws.rs.QueryParam("sourceItemType")
+			String sourceItemType,
+			@io.swagger.v3.oas.annotations.Parameter(hidden = true)
+			@jakarta.ws.rs.QueryParam("type")
+			String type,
 			@io.swagger.v3.oas.annotations.Parameter(hidden = true)
 			@jakarta.ws.rs.QueryParam("callbackURL")
 			String callbackURL,
@@ -255,7 +297,10 @@ public abstract class BaseContentSetProviderResourceImpl
 
 		if (siteId != null) {
 			return getSiteContentSetProvidersPage(
-				(Long)siteId, search, pagination);
+				(Long)siteId, search,
+				(String)parameters.get("sourceItemSubtype"),
+				(String)parameters.get("sourceItemType"),
+				(String)parameters.get("type"), pagination);
 		}
 		else {
 			throw new NotSupportedException(
@@ -867,4 +912,4 @@ public abstract class BaseContentSetProviderResourceImpl
 		LogFactoryUtil.getLog(BaseContentSetProviderResourceImpl.class);
 
 }
-// LIFERAY-REST-BUILDER-HASH:1977909665
+// LIFERAY-REST-BUILDER-HASH:-589200810

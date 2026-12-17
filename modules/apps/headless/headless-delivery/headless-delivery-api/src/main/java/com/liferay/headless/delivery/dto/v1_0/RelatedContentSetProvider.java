@@ -37,15 +37,16 @@ import java.util.function.Supplier;
  */
 @Generated("")
 @GraphQLName(
-	description = "Represents a content set provider (related items collection provider) that returns the items related to an item of the source item type.",
+	description = "Represents a content set provider that returns the items related to an item of the source item type.",
 	value = "RelatedContentSetProvider"
 )
 @io.swagger.v3.oas.annotations.media.Schema(
-	description = "Represents a content set provider (related items collection provider) that returns the items related to an item of the source item type."
+	description = "Represents a content set provider that returns the items related to an item of the source item type."
 )
 @JsonFilter("Liferay.Vulcan")
 @XmlRootElement(name = "RelatedContentSetProvider")
-public class RelatedContentSetProvider implements Serializable {
+public class RelatedContentSetProvider
+	extends ContentSetProvider implements Serializable {
 
 	public static RelatedContentSetProvider toDTO(String json) {
 		return ObjectMapperUtil.readValue(
@@ -146,47 +147,6 @@ public class RelatedContentSetProvider implements Serializable {
 	private Supplier<String> _itemTypeSupplier;
 
 	@io.swagger.v3.oas.annotations.media.Schema(
-		description = "The related content set provider's key."
-	)
-	public String getKey() {
-		if (_keySupplier != null) {
-			key = _keySupplier.get();
-
-			_keySupplier = null;
-		}
-
-		return key;
-	}
-
-	public void setKey(String key) {
-		this.key = key;
-
-		_keySupplier = null;
-	}
-
-	@JsonIgnore
-	public void setKey(UnsafeSupplier<String, Exception> keyUnsafeSupplier) {
-		_keySupplier = () -> {
-			try {
-				return keyUnsafeSupplier.get();
-			}
-			catch (RuntimeException runtimeException) {
-				throw runtimeException;
-			}
-			catch (Exception exception) {
-				throw new RuntimeException(exception);
-			}
-		};
-	}
-
-	@GraphQLField(description = "The related content set provider's key.")
-	@JsonProperty(access = JsonProperty.Access.READ_ONLY)
-	protected String key;
-
-	@JsonIgnore
-	private Supplier<String> _keySupplier;
-
-	@io.swagger.v3.oas.annotations.media.Schema(
 		description = "The class name of the item whose related items are returned."
 	)
 	public String getSourceItemType() {
@@ -230,49 +190,6 @@ public class RelatedContentSetProvider implements Serializable {
 
 	@JsonIgnore
 	private Supplier<String> _sourceItemTypeSupplier;
-
-	@io.swagger.v3.oas.annotations.media.Schema(
-		description = "The related content set provider's title."
-	)
-	public String getTitle() {
-		if (_titleSupplier != null) {
-			title = _titleSupplier.get();
-
-			_titleSupplier = null;
-		}
-
-		return title;
-	}
-
-	public void setTitle(String title) {
-		this.title = title;
-
-		_titleSupplier = null;
-	}
-
-	@JsonIgnore
-	public void setTitle(
-		UnsafeSupplier<String, Exception> titleUnsafeSupplier) {
-
-		_titleSupplier = () -> {
-			try {
-				return titleUnsafeSupplier.get();
-			}
-			catch (RuntimeException runtimeException) {
-				throw runtimeException;
-			}
-			catch (Exception exception) {
-				throw new RuntimeException(exception);
-			}
-		};
-	}
-
-	@GraphQLField(description = "The related content set provider's title.")
-	@JsonProperty(access = JsonProperty.Access.READ_ONLY)
-	protected String title;
-
-	@JsonIgnore
-	private Supplier<String> _titleSupplier;
 
 	@Override
 	public boolean equals(Object object) {
@@ -334,22 +251,6 @@ public class RelatedContentSetProvider implements Serializable {
 			sb.append("\"");
 		}
 
-		String key = getKey();
-
-		if (key != null) {
-			if (sb.length() > 1) {
-				sb.append(", ");
-			}
-
-			sb.append("\"key\": ");
-
-			sb.append("\"");
-
-			sb.append(_escape(key));
-
-			sb.append("\"");
-		}
-
 		String sourceItemType = getSourceItemType();
 
 		if (sourceItemType != null) {
@@ -362,6 +263,22 @@ public class RelatedContentSetProvider implements Serializable {
 			sb.append("\"");
 
 			sb.append(_escape(sourceItemType));
+
+			sb.append("\"");
+		}
+
+		String key = getKey();
+
+		if (key != null) {
+			if (sb.length() > 1) {
+				sb.append(", ");
+			}
+
+			sb.append("\"key\": ");
+
+			sb.append("\"");
+
+			sb.append(_escape(key));
 
 			sb.append("\"");
 		}
@@ -379,6 +296,20 @@ public class RelatedContentSetProvider implements Serializable {
 
 			sb.append(_escape(title));
 
+			sb.append("\"");
+		}
+
+		Type type = getType();
+
+		if (type != null) {
+			if (sb.length() > 1) {
+				sb.append(", ");
+			}
+
+			sb.append("\"type\": ");
+
+			sb.append("\"");
+			sb.append(type);
 			sb.append("\"");
 		}
 
@@ -504,4 +435,4 @@ public class RelatedContentSetProvider implements Serializable {
 	private Map<String, Serializable> _extendedProperties;
 
 }
-// LIFERAY-REST-BUILDER-HASH:-304870315
+// LIFERAY-REST-BUILDER-HASH:76351298

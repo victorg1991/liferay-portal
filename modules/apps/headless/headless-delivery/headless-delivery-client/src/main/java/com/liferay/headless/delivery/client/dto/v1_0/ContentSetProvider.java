@@ -19,53 +19,11 @@ import java.util.Objects;
  * @generated
  */
 @Generated("")
-public class ContentSetProvider implements Cloneable, Serializable {
+public abstract class ContentSetProvider implements Cloneable, Serializable {
 
 	public static ContentSetProvider toDTO(String json) {
 		return ContentSetProviderSerDes.toDTO(json);
 	}
-
-	public String getItemSubtype() {
-		return itemSubtype;
-	}
-
-	public void setItemSubtype(String itemSubtype) {
-		this.itemSubtype = itemSubtype;
-	}
-
-	public void setItemSubtype(
-		UnsafeSupplier<String, Exception> itemSubtypeUnsafeSupplier) {
-
-		try {
-			itemSubtype = itemSubtypeUnsafeSupplier.get();
-		}
-		catch (Exception e) {
-			throw new RuntimeException(e);
-		}
-	}
-
-	protected String itemSubtype;
-
-	public String getItemType() {
-		return itemType;
-	}
-
-	public void setItemType(String itemType) {
-		this.itemType = itemType;
-	}
-
-	public void setItemType(
-		UnsafeSupplier<String, Exception> itemTypeUnsafeSupplier) {
-
-		try {
-			itemType = itemTypeUnsafeSupplier.get();
-		}
-		catch (Exception e) {
-			throw new RuntimeException(e);
-		}
-	}
-
-	protected String itemType;
 
 	public String getKey() {
 		return key;
@@ -107,6 +65,33 @@ public class ContentSetProvider implements Cloneable, Serializable {
 
 	protected String title;
 
+	public Type getType() {
+		return type;
+	}
+
+	public String getTypeAsString() {
+		if (type == null) {
+			return null;
+		}
+
+		return type.toString();
+	}
+
+	public void setType(Type type) {
+		this.type = type;
+	}
+
+	public void setType(UnsafeSupplier<Type, Exception> typeUnsafeSupplier) {
+		try {
+			type = typeUnsafeSupplier.get();
+		}
+		catch (Exception e) {
+			throw new RuntimeException(e);
+		}
+	}
+
+	protected Type type;
+
 	@Override
 	public ContentSetProvider clone() throws CloneNotSupportedException {
 		return (ContentSetProvider)super.clone();
@@ -138,5 +123,41 @@ public class ContentSetProvider implements Cloneable, Serializable {
 		return ContentSetProviderSerDes.toJSON(this);
 	}
 
+	public static enum Type {
+
+		DEFAULT_CONTENT_SET_PROVIDER("DefaultContentSetProvider"),
+		RELATED_CONTENT_SET_PROVIDER("RelatedContentSetProvider"),
+		REPEATABLE_FIELD_CONTENT_SET_PROVIDER(
+			"RepeatableFieldContentSetProvider");
+
+		public static Type create(String value) {
+			for (Type type : values()) {
+				if (Objects.equals(type.getValue(), value) ||
+					Objects.equals(type.name(), value)) {
+
+					return type;
+				}
+			}
+
+			return null;
+		}
+
+		public String getValue() {
+			return _value;
+		}
+
+		@Override
+		public String toString() {
+			return _value;
+		}
+
+		private Type(String value) {
+			_value = value;
+		}
+
+		private final String _value;
+
+	}
+
 }
-// LIFERAY-REST-BUILDER-HASH:-467000140
+// LIFERAY-REST-BUILDER-HASH:1363153538

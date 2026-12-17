@@ -837,17 +837,13 @@ components:
         ContentSetProvider:
             description:
                 Represents a content set provider (collection provider).
+            discriminator:
+                mapping:
+                    DefaultContentSetProvider: "#/components/schemas/DefaultContentSetProvider"
+                    RelatedContentSetProvider: "#/components/schemas/RelatedContentSetProvider"
+                    RepeatableFieldContentSetProvider: "#/components/schemas/RepeatableFieldContentSetProvider"
+                propertyName: type
             properties:
-                itemSubtype:
-                    description:
-                        The subtype of the items in the content set.
-                    readOnly: true
-                    type: string
-                itemType:
-                    description:
-                        The class name of the items in the content set.
-                    readOnly: true
-                    type: string
                 key:
                     description:
                         The content set provider's key.
@@ -858,6 +854,16 @@ components:
                         The content set provider's title.
                     readOnly: true
                     type: string
+                type:
+                    description:
+                        The content set provider's type.
+                    enum:
+                        -   DefaultContentSetProvider
+                        -   RelatedContentSetProvider
+                        -   RepeatableFieldContentSetProvider
+                    readOnly: true
+                    type: string
+            type: object
         ContentStructure:
             description:
                 Represents the content structure that backs structured content. This defines which form fields are available and the possible types and values.
@@ -1291,6 +1297,22 @@ components:
                         The localized custom metatag's values.
                     type: object
             type: object
+        DefaultContentSetProvider:
+            allOf:
+                -   $ref: "#/components/schemas/ContentSetProvider"
+                -   properties:
+                        itemSubtype:
+                            description:
+                                The subtype of the items in the content set.
+                            readOnly: true
+                            type: string
+                        itemType:
+                            description:
+                                The class name of the items in the content set.
+                            readOnly: true
+                            type: string
+            description:
+                Represents a content set provider that returns items of a type.
         DisplayPageActionExecutionResult:
             # @review
             description:
@@ -5243,34 +5265,26 @@ components:
                     readOnly: true
                     type: string
         RelatedContentSetProvider:
+            allOf:
+                -   $ref: "#/components/schemas/ContentSetProvider"
+                -   properties:
+                        itemSubtype:
+                            description:
+                                The subtype of the items in the content set.
+                            readOnly: true
+                            type: string
+                        itemType:
+                            description:
+                                The class name of the items in the content set.
+                            readOnly: true
+                            type: string
+                        sourceItemType:
+                            description:
+                                The class name of the item whose related items are returned.
+                            readOnly: true
+                            type: string
             description:
-                Represents a content set provider (related items collection provider) that returns the items related to an item of the source item type.
-            properties:
-                itemSubtype:
-                    description:
-                        The subtype of the items in the content set.
-                    readOnly: true
-                    type: string
-                itemType:
-                    description:
-                        The class name of the items in the content set.
-                    readOnly: true
-                    type: string
-                key:
-                    description:
-                        The related content set provider's key.
-                    readOnly: true
-                    type: string
-                sourceItemType:
-                    description:
-                        The class name of the item whose related items are returned.
-                    readOnly: true
-                    type: string
-                title:
-                    description:
-                        The related content set provider's title.
-                    readOnly: true
-                    type: string
+                Represents a content set provider that returns the items related to an item of the source item type.
         RenderedContent:
             # @review
             description:
@@ -5345,34 +5359,26 @@ components:
                     type: string
             type: object
         RepeatableFieldContentSetProvider:
+            allOf:
+                -   $ref: "#/components/schemas/ContentSetProvider"
+                -   properties:
+                        fieldName:
+                            description:
+                                The name of the repeatable field or fieldset.
+                            readOnly: true
+                            type: string
+                        sourceItemSubtype:
+                            description:
+                                The subtype of the item that contains the repeatable field or fieldset.
+                            readOnly: true
+                            type: string
+                        sourceItemType:
+                            description:
+                                The class name of the item that contains the repeatable field or fieldset.
+                            readOnly: true
+                            type: string
             description:
-                Represents a content set provider (repeatable fields collection provider) that returns the values of a repeatable field or fieldset of an item.
-            properties:
-                fieldName:
-                    description:
-                        The name of the repeatable field or fieldset.
-                    readOnly: true
-                    type: string
-                itemSubtype:
-                    description:
-                        The subtype of the item that contains the repeatable field.
-                    readOnly: true
-                    type: string
-                itemType:
-                    description:
-                        The class name of the item that contains the repeatable field.
-                    readOnly: true
-                    type: string
-                key:
-                    description:
-                        The repeatable field content set provider's key.
-                    readOnly: true
-                    type: string
-                title:
-                    description:
-                        The repeatable field or fieldset's title.
-                    readOnly: true
-                    type: string
+                Represents a content set provider that returns the values of a repeatable field or fieldset of an item.
         RowViewport:
             # @review
             description:
@@ -13617,7 +13623,7 @@ paths:
     "/sites/{siteId}/content-set-providers":
         get:
             description:
-                Retrieves the content set providers available in the site, sorted by title. Results can be paginated and searched by title.
+                Retrieves the content set providers available in the site, sorted by title. Without a source item type, only the DefaultContentSetProvider type applies. With a source item type, the RelatedContentSetProvider and RepeatableFieldContentSetProvider types for that item also apply. Results can be filtered by type, paginated, and searched by title.
             operationId: getSiteContentSetProvidersPage
             parameters:
                 -   in: path
@@ -13636,6 +13642,18 @@ paths:
                         type: integer
                 -   in: query
                     name: search
+                    schema:
+                        type: string
+                -   in: query
+                    name: sourceItemSubtype
+                    schema:
+                        type: string
+                -   in: query
+                    name: sourceItemType
+                    schema:
+                        type: string
+                -   in: query
+                    name: type
                     schema:
                         type: string
                 -   in: header
@@ -16768,106 +16786,6 @@ paths:
                         application/xml: {}
             tags:
                 -   NavigationMenu
-    "/sites/{siteId}/related-content-set-providers":
-        get:
-            description:
-                Retrieves the related content set providers available in the site for the source item type, sorted by title. Results can be paginated and searched by title.
-            operationId: getSiteRelatedContentSetProvidersPage
-            parameters:
-                -   in: path
-                    name: siteId
-                    required: true
-                    schema:
-                        format: int64
-                        type: integer
-                -   in: query
-                    name: page
-                    schema:
-                        type: integer
-                -   in: query
-                    name: pageSize
-                    schema:
-                        type: integer
-                -   in: query
-                    name: search
-                    schema:
-                        type: string
-                -   in: query
-                    name: sourceItemType
-                    required: true
-                    schema:
-                        type: string
-                -   in: header
-                    name: Accept-Language
-                    schema:
-                        type: string
-            responses:
-                200:
-                    content:
-                        application/json:
-                            schema:
-                                items:
-                                    $ref: "#/components/schemas/RelatedContentSetProvider"
-                                type: array
-                        application/xml:
-                            schema:
-                                items:
-                                    $ref: "#/components/schemas/RelatedContentSetProvider"
-                                type: array
-            tags:
-                -   RelatedContentSetProvider
-    "/sites/{siteId}/repeatable-field-content-set-providers":
-        get:
-            description:
-                Retrieves the repeatable fields and fieldsets of the item type's form that can be used as content set providers, sorted by title. Results can be paginated and searched by title.
-            operationId: getSiteRepeatableFieldContentSetProvidersPage
-            parameters:
-                -   in: path
-                    name: siteId
-                    required: true
-                    schema:
-                        format: int64
-                        type: integer
-                -   in: query
-                    name: itemSubtype
-                    schema:
-                        type: string
-                -   in: query
-                    name: itemType
-                    required: true
-                    schema:
-                        type: string
-                -   in: query
-                    name: page
-                    schema:
-                        type: integer
-                -   in: query
-                    name: pageSize
-                    schema:
-                        type: integer
-                -   in: query
-                    name: search
-                    schema:
-                        type: string
-                -   in: header
-                    name: Accept-Language
-                    schema:
-                        type: string
-            responses:
-                200:
-                    content:
-                        application/json:
-                            schema:
-                                items:
-                                    $ref: "#/components/schemas/RepeatableFieldContentSetProvider"
-                                type: array
-                        application/xml:
-                            schema:
-                                items:
-                                    $ref: "#/components/schemas/RepeatableFieldContentSetProvider"
-                                type: array
-            tags:
-                -   RepeatableFieldContentSetProvider
     "/sites/{siteId}/site-pages":
         get:
             # @review

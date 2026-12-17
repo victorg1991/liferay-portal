@@ -79,20 +79,6 @@ public class RelatedContentSetProviderSerDes {
 			sb.append("\"");
 		}
 
-		if (relatedContentSetProvider.getKey() != null) {
-			if (sb.length() > 1) {
-				sb.append(", ");
-			}
-
-			sb.append("\"key\": ");
-
-			sb.append("\"");
-
-			sb.append(_escape(relatedContentSetProvider.getKey()));
-
-			sb.append("\"");
-		}
-
 		if (relatedContentSetProvider.getSourceItemType() != null) {
 			if (sb.length() > 1) {
 				sb.append(", ");
@@ -103,6 +89,20 @@ public class RelatedContentSetProviderSerDes {
 			sb.append("\"");
 
 			sb.append(_escape(relatedContentSetProvider.getSourceItemType()));
+
+			sb.append("\"");
+		}
+
+		if (relatedContentSetProvider.getKey() != null) {
+			if (sb.length() > 1) {
+				sb.append(", ");
+			}
+
+			sb.append("\"key\": ");
+
+			sb.append("\"");
+
+			sb.append(_escape(relatedContentSetProvider.getKey()));
 
 			sb.append("\"");
 		}
@@ -118,6 +118,18 @@ public class RelatedContentSetProviderSerDes {
 
 			sb.append(_escape(relatedContentSetProvider.getTitle()));
 
+			sb.append("\"");
+		}
+
+		if (relatedContentSetProvider.getType() != null) {
+			if (sb.length() > 1) {
+				sb.append(", ");
+			}
+
+			sb.append("\"type\": ");
+
+			sb.append("\"");
+			sb.append(relatedContentSetProvider.getType());
 			sb.append("\"");
 		}
 
@@ -161,13 +173,6 @@ public class RelatedContentSetProviderSerDes {
 				String.valueOf(relatedContentSetProvider.getItemType()));
 		}
 
-		if (relatedContentSetProvider.getKey() == null) {
-			map.put("key", null);
-		}
-		else {
-			map.put("key", String.valueOf(relatedContentSetProvider.getKey()));
-		}
-
 		if (relatedContentSetProvider.getSourceItemType() == null) {
 			map.put("sourceItemType", null);
 		}
@@ -177,12 +182,27 @@ public class RelatedContentSetProviderSerDes {
 				String.valueOf(relatedContentSetProvider.getSourceItemType()));
 		}
 
+		if (relatedContentSetProvider.getKey() == null) {
+			map.put("key", null);
+		}
+		else {
+			map.put("key", String.valueOf(relatedContentSetProvider.getKey()));
+		}
+
 		if (relatedContentSetProvider.getTitle() == null) {
 			map.put("title", null);
 		}
 		else {
 			map.put(
 				"title", String.valueOf(relatedContentSetProvider.getTitle()));
+		}
+
+		if (relatedContentSetProvider.getType() == null) {
+			map.put("type", null);
+		}
+		else {
+			map.put(
+				"type", String.valueOf(relatedContentSetProvider.getType()));
 		}
 
 		return map;
@@ -209,13 +229,16 @@ public class RelatedContentSetProviderSerDes {
 			else if (Objects.equals(jsonParserFieldName, "itemType")) {
 				return false;
 			}
-			else if (Objects.equals(jsonParserFieldName, "key")) {
-				return false;
-			}
 			else if (Objects.equals(jsonParserFieldName, "sourceItemType")) {
 				return false;
 			}
+			else if (Objects.equals(jsonParserFieldName, "key")) {
+				return false;
+			}
 			else if (Objects.equals(jsonParserFieldName, "title")) {
+				return false;
+			}
+			else if (Objects.equals(jsonParserFieldName, "type")) {
 				return false;
 			}
 
@@ -239,15 +262,15 @@ public class RelatedContentSetProviderSerDes {
 						(String)jsonParserFieldValue);
 				}
 			}
-			else if (Objects.equals(jsonParserFieldName, "key")) {
-				if (jsonParserFieldValue != null) {
-					relatedContentSetProvider.setKey(
-						(String)jsonParserFieldValue);
-				}
-			}
 			else if (Objects.equals(jsonParserFieldName, "sourceItemType")) {
 				if (jsonParserFieldValue != null) {
 					relatedContentSetProvider.setSourceItemType(
+						(String)jsonParserFieldValue);
+				}
+			}
+			else if (Objects.equals(jsonParserFieldName, "key")) {
+				if (jsonParserFieldValue != null) {
+					relatedContentSetProvider.setKey(
 						(String)jsonParserFieldValue);
 				}
 			}
@@ -255,6 +278,13 @@ public class RelatedContentSetProviderSerDes {
 				if (jsonParserFieldValue != null) {
 					relatedContentSetProvider.setTitle(
 						(String)jsonParserFieldValue);
+				}
+			}
+			else if (Objects.equals(jsonParserFieldName, "type")) {
+				if (jsonParserFieldValue != null) {
+					relatedContentSetProvider.setType(
+						RelatedContentSetProvider.Type.create(
+							(String)jsonParserFieldValue));
 				}
 			}
 		}
@@ -344,4 +374,4 @@ public class RelatedContentSetProviderSerDes {
 	}
 
 }
-// LIFERAY-REST-BUILDER-HASH:-2010772271
+// LIFERAY-REST-BUILDER-HASH:-556566806

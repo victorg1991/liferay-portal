@@ -5,9 +5,14 @@
 
 package com.liferay.headless.delivery.dto.v1_0;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonFilter;
+import com.fasterxml.jackson.annotation.JsonGetter;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import com.fasterxml.jackson.annotation.JsonValue;
 
 import com.liferay.petra.function.UnsafeSupplier;
 import com.liferay.petra.string.StringBundler;
@@ -18,6 +23,8 @@ import com.liferay.portal.vulcan.graphql.annotation.GraphQLName;
 import com.liferay.portal.vulcan.util.ObjectMapperUtil;
 
 import jakarta.annotation.Generated;
+
+import jakarta.validation.Valid;
 
 import jakarta.xml.bind.annotation.XmlRootElement;
 
@@ -44,8 +51,28 @@ import java.util.function.Supplier;
 	description = "Represents a content set provider (collection provider)."
 )
 @JsonFilter("Liferay.Vulcan")
+@JsonSubTypes(
+	{
+		@JsonSubTypes.Type(
+			name = "DefaultContentSetProvider",
+			value = DefaultContentSetProvider.class
+		),
+		@JsonSubTypes.Type(
+			name = "RelatedContentSetProvider",
+			value = RelatedContentSetProvider.class
+		),
+		@JsonSubTypes.Type(
+			name = "RepeatableFieldContentSetProvider",
+			value = RepeatableFieldContentSetProvider.class
+		)
+	}
+)
+@JsonTypeInfo(
+	include = JsonTypeInfo.As.EXISTING_PROPERTY, property = "type",
+	use = JsonTypeInfo.Id.NAME, visible = true
+)
 @XmlRootElement(name = "ContentSetProvider")
-public class ContentSetProvider implements Serializable {
+public abstract class ContentSetProvider implements Serializable {
 
 	public static ContentSetProvider toDTO(String json) {
 		return ObjectMapperUtil.readValue(ContentSetProvider.class, json);
@@ -54,94 +81,6 @@ public class ContentSetProvider implements Serializable {
 	public static ContentSetProvider unsafeToDTO(String json) {
 		return ObjectMapperUtil.unsafeReadValue(ContentSetProvider.class, json);
 	}
-
-	@io.swagger.v3.oas.annotations.media.Schema(
-		description = "The subtype of the items in the content set."
-	)
-	public String getItemSubtype() {
-		if (_itemSubtypeSupplier != null) {
-			itemSubtype = _itemSubtypeSupplier.get();
-
-			_itemSubtypeSupplier = null;
-		}
-
-		return itemSubtype;
-	}
-
-	public void setItemSubtype(String itemSubtype) {
-		this.itemSubtype = itemSubtype;
-
-		_itemSubtypeSupplier = null;
-	}
-
-	@JsonIgnore
-	public void setItemSubtype(
-		UnsafeSupplier<String, Exception> itemSubtypeUnsafeSupplier) {
-
-		_itemSubtypeSupplier = () -> {
-			try {
-				return itemSubtypeUnsafeSupplier.get();
-			}
-			catch (RuntimeException runtimeException) {
-				throw runtimeException;
-			}
-			catch (Exception exception) {
-				throw new RuntimeException(exception);
-			}
-		};
-	}
-
-	@GraphQLField(description = "The subtype of the items in the content set.")
-	@JsonProperty(access = JsonProperty.Access.READ_ONLY)
-	protected String itemSubtype;
-
-	@JsonIgnore
-	private Supplier<String> _itemSubtypeSupplier;
-
-	@io.swagger.v3.oas.annotations.media.Schema(
-		description = "The class name of the items in the content set."
-	)
-	public String getItemType() {
-		if (_itemTypeSupplier != null) {
-			itemType = _itemTypeSupplier.get();
-
-			_itemTypeSupplier = null;
-		}
-
-		return itemType;
-	}
-
-	public void setItemType(String itemType) {
-		this.itemType = itemType;
-
-		_itemTypeSupplier = null;
-	}
-
-	@JsonIgnore
-	public void setItemType(
-		UnsafeSupplier<String, Exception> itemTypeUnsafeSupplier) {
-
-		_itemTypeSupplier = () -> {
-			try {
-				return itemTypeUnsafeSupplier.get();
-			}
-			catch (RuntimeException runtimeException) {
-				throw runtimeException;
-			}
-			catch (Exception exception) {
-				throw new RuntimeException(exception);
-			}
-		};
-	}
-
-	@GraphQLField(
-		description = "The class name of the items in the content set."
-	)
-	@JsonProperty(access = JsonProperty.Access.READ_ONLY)
-	protected String itemType;
-
-	@JsonIgnore
-	private Supplier<String> _itemTypeSupplier;
 
 	@io.swagger.v3.oas.annotations.media.Schema(
 		description = "The content set provider's key."
@@ -227,6 +166,60 @@ public class ContentSetProvider implements Serializable {
 	@JsonIgnore
 	private Supplier<String> _titleSupplier;
 
+	@io.swagger.v3.oas.annotations.media.Schema(
+		description = "The content set provider's type."
+	)
+	@JsonGetter("type")
+	@Valid
+	public Type getType() {
+		if (_typeSupplier != null) {
+			type = _typeSupplier.get();
+
+			_typeSupplier = null;
+		}
+
+		return type;
+	}
+
+	@JsonIgnore
+	public String getTypeAsString() {
+		Type type = getType();
+
+		if (type == null) {
+			return null;
+		}
+
+		return type.toString();
+	}
+
+	public void setType(Type type) {
+		this.type = type;
+
+		_typeSupplier = null;
+	}
+
+	@JsonIgnore
+	public void setType(UnsafeSupplier<Type, Exception> typeUnsafeSupplier) {
+		_typeSupplier = () -> {
+			try {
+				return typeUnsafeSupplier.get();
+			}
+			catch (RuntimeException runtimeException) {
+				throw runtimeException;
+			}
+			catch (Exception exception) {
+				throw new RuntimeException(exception);
+			}
+		};
+	}
+
+	@GraphQLField(description = "The content set provider's type.")
+	@JsonProperty(access = JsonProperty.Access.READ_ONLY)
+	protected Type type;
+
+	@JsonIgnore
+	private Supplier<Type> _typeSupplier;
+
 	@Override
 	public boolean equals(Object object) {
 		if (this == object) {
@@ -253,38 +246,6 @@ public class ContentSetProvider implements Serializable {
 		StringBundler sb = new StringBundler();
 
 		sb.append("{");
-
-		String itemSubtype = getItemSubtype();
-
-		if (itemSubtype != null) {
-			if (sb.length() > 1) {
-				sb.append(", ");
-			}
-
-			sb.append("\"itemSubtype\": ");
-
-			sb.append("\"");
-
-			sb.append(_escape(itemSubtype));
-
-			sb.append("\"");
-		}
-
-		String itemType = getItemType();
-
-		if (itemType != null) {
-			if (sb.length() > 1) {
-				sb.append(", ");
-			}
-
-			sb.append("\"itemType\": ");
-
-			sb.append("\"");
-
-			sb.append(_escape(itemType));
-
-			sb.append("\"");
-		}
 
 		String key = getKey();
 
@@ -318,6 +279,20 @@ public class ContentSetProvider implements Serializable {
 			sb.append("\"");
 		}
 
+		Type type = getType();
+
+		if (type != null) {
+			if (sb.length() > 1) {
+				sb.append(", ");
+			}
+
+			sb.append("\"type\": ");
+
+			sb.append("\"");
+			sb.append(type);
+			sb.append("\"");
+		}
+
 		sb.append("}");
 
 		return sb.toString();
@@ -329,6 +304,47 @@ public class ContentSetProvider implements Serializable {
 		name = "x-class-name"
 	)
 	public String xClassName;
+
+	@GraphQLName("Type")
+	public static enum Type {
+
+		DEFAULT_CONTENT_SET_PROVIDER("DefaultContentSetProvider"),
+		RELATED_CONTENT_SET_PROVIDER("RelatedContentSetProvider"),
+		REPEATABLE_FIELD_CONTENT_SET_PROVIDER(
+			"RepeatableFieldContentSetProvider");
+
+		@JsonCreator
+		public static Type create(String value) {
+			if ((value == null) || value.equals("")) {
+				return null;
+			}
+
+			for (Type type : values()) {
+				if (Objects.equals(type.getValue(), value)) {
+					return type;
+				}
+			}
+
+			throw new IllegalArgumentException("Invalid enum value: " + value);
+		}
+
+		@JsonValue
+		public String getValue() {
+			return _value;
+		}
+
+		@Override
+		public String toString() {
+			return _value;
+		}
+
+		private Type(String value) {
+			_value = value;
+		}
+
+		private final String _value;
+
+	}
 
 	private static String _escape(Object object) {
 		return StringUtil.replace(
@@ -440,4 +456,4 @@ public class ContentSetProvider implements Serializable {
 	private Map<String, Serializable> _extendedProperties;
 
 }
-// LIFERAY-REST-BUILDER-HASH:182733895
+// LIFERAY-REST-BUILDER-HASH:-1901881581

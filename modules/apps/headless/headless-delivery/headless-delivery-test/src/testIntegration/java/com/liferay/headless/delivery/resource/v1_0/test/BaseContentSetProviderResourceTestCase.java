@@ -14,7 +14,10 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.util.ISO8601DateFormat;
 
 import com.liferay.headless.delivery.client.dto.v1_0.ContentSetProvider;
+import com.liferay.headless.delivery.client.dto.v1_0.DefaultContentSetProvider;
 import com.liferay.headless.delivery.client.dto.v1_0.Field;
+import com.liferay.headless.delivery.client.dto.v1_0.RelatedContentSetProvider;
+import com.liferay.headless.delivery.client.dto.v1_0.RepeatableFieldContentSetProvider;
 import com.liferay.headless.delivery.client.http.HttpInvoker;
 import com.liferay.headless.delivery.client.pagination.Page;
 import com.liferay.headless.delivery.client.pagination.Pagination;
@@ -63,6 +66,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Supplier;
 
 import org.junit.After;
 import org.junit.Assert;
@@ -174,8 +178,6 @@ public abstract class BaseContentSetProviderResourceTestCase {
 
 		ContentSetProvider contentSetProvider = randomContentSetProvider();
 
-		contentSetProvider.setItemSubtype(regex);
-		contentSetProvider.setItemType(regex);
 		contentSetProvider.setKey(regex);
 		contentSetProvider.setTitle(regex);
 
@@ -185,8 +187,6 @@ public abstract class BaseContentSetProviderResourceTestCase {
 
 		contentSetProvider = ContentSetProviderSerDes.toDTO(json);
 
-		Assert.assertEquals(regex, contentSetProvider.getItemSubtype());
-		Assert.assertEquals(regex, contentSetProvider.getItemType());
 		Assert.assertEquals(regex, contentSetProvider.getKey());
 		Assert.assertEquals(regex, contentSetProvider.getTitle());
 	}
@@ -199,7 +199,9 @@ public abstract class BaseContentSetProviderResourceTestCase {
 
 		Page<ContentSetProvider> page =
 			contentSetProviderResource.getSiteContentSetProvidersPage(
-				siteId, null, Pagination.of(1, 10));
+				siteId, null, RandomTestUtil.randomString(),
+				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+				Pagination.of(1, 10));
 
 		long totalCount = page.getTotalCount();
 
@@ -209,7 +211,8 @@ public abstract class BaseContentSetProviderResourceTestCase {
 					irrelevantSiteId, randomIrrelevantContentSetProvider());
 
 			page = contentSetProviderResource.getSiteContentSetProvidersPage(
-				irrelevantSiteId, null, Pagination.of(1, (int)totalCount + 1));
+				irrelevantSiteId, null, null, null, null,
+				Pagination.of(1, (int)totalCount + 1));
 
 			Assert.assertEquals(totalCount + 1, page.getTotalCount());
 
@@ -231,7 +234,8 @@ public abstract class BaseContentSetProviderResourceTestCase {
 				siteId, randomContentSetProvider());
 
 		page = contentSetProviderResource.getSiteContentSetProvidersPage(
-			siteId, null, Pagination.of(1, (int)totalCount + 2));
+			siteId, null, null, null, null,
+			Pagination.of(1, (int)totalCount + 2));
 
 		Assert.assertEquals(totalCount + 2, page.getTotalCount());
 
@@ -261,7 +265,7 @@ public abstract class BaseContentSetProviderResourceTestCase {
 
 		Page<ContentSetProvider> contentSetProvidersPage =
 			contentSetProviderResource.getSiteContentSetProvidersPage(
-				siteId, null, null);
+				siteId, null, null, null, null, null);
 
 		int totalCount = GetterUtil.getInteger(
 			contentSetProvidersPage.getTotalCount());
@@ -285,7 +289,7 @@ public abstract class BaseContentSetProviderResourceTestCase {
 		if (totalCount >= (pageSizeLimit - 2)) {
 			Page<ContentSetProvider> page1 =
 				contentSetProviderResource.getSiteContentSetProvidersPage(
-					siteId, null,
+					siteId, null, null, null, null,
 					Pagination.of(
 						(int)Math.ceil((totalCount + 1.0) / pageSizeLimit),
 						pageSizeLimit));
@@ -298,7 +302,7 @@ public abstract class BaseContentSetProviderResourceTestCase {
 
 			Page<ContentSetProvider> page2 =
 				contentSetProviderResource.getSiteContentSetProvidersPage(
-					siteId, null,
+					siteId, null, null, null, null,
 					Pagination.of(
 						(int)Math.ceil((totalCount + 2.0) / pageSizeLimit),
 						pageSizeLimit));
@@ -309,7 +313,7 @@ public abstract class BaseContentSetProviderResourceTestCase {
 
 			Page<ContentSetProvider> page3 =
 				contentSetProviderResource.getSiteContentSetProvidersPage(
-					siteId, null,
+					siteId, null, null, null, null,
 					Pagination.of(
 						(int)Math.ceil((totalCount + 3.0) / pageSizeLimit),
 						pageSizeLimit));
@@ -321,7 +325,8 @@ public abstract class BaseContentSetProviderResourceTestCase {
 		else {
 			Page<ContentSetProvider> page1 =
 				contentSetProviderResource.getSiteContentSetProvidersPage(
-					siteId, null, Pagination.of(1, totalCount + 2));
+					siteId, null, null, null, null,
+					Pagination.of(1, totalCount + 2));
 
 			List<ContentSetProvider> contentSetProviders1 =
 				(List<ContentSetProvider>)page1.getItems();
@@ -332,7 +337,8 @@ public abstract class BaseContentSetProviderResourceTestCase {
 
 			Page<ContentSetProvider> page2 =
 				contentSetProviderResource.getSiteContentSetProvidersPage(
-					siteId, null, Pagination.of(2, totalCount + 2));
+					siteId, null, null, null, null,
+					Pagination.of(2, totalCount + 2));
 
 			Assert.assertEquals(totalCount + 3, page2.getTotalCount());
 
@@ -345,7 +351,8 @@ public abstract class BaseContentSetProviderResourceTestCase {
 
 			Page<ContentSetProvider> page3 =
 				contentSetProviderResource.getSiteContentSetProvidersPage(
-					siteId, null, Pagination.of(1, (int)totalCount + 3));
+					siteId, null, null, null, null,
+					Pagination.of(1, (int)totalCount + 3));
 
 			assertContains(
 				contentSetProvider1,
@@ -473,22 +480,6 @@ public abstract class BaseContentSetProviderResourceTestCase {
 		for (String additionalAssertFieldName :
 				getAdditionalAssertFieldNames()) {
 
-			if (Objects.equals("itemSubtype", additionalAssertFieldName)) {
-				if (contentSetProvider.getItemSubtype() == null) {
-					valid = false;
-				}
-
-				continue;
-			}
-
-			if (Objects.equals("itemType", additionalAssertFieldName)) {
-				if (contentSetProvider.getItemType() == null) {
-					valid = false;
-				}
-
-				continue;
-			}
-
 			if (Objects.equals("key", additionalAssertFieldName)) {
 				if (contentSetProvider.getKey() == null) {
 					valid = false;
@@ -499,6 +490,144 @@ public abstract class BaseContentSetProviderResourceTestCase {
 
 			if (Objects.equals("title", additionalAssertFieldName)) {
 				if (contentSetProvider.getTitle() == null) {
+					valid = false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals("type", additionalAssertFieldName)) {
+				if (contentSetProvider.getType() == null) {
+					valid = false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals("itemSubtype", additionalAssertFieldName)) {
+				if (!(contentSetProvider instanceof
+						DefaultContentSetProvider)) {
+
+					continue;
+				}
+
+				if (((DefaultContentSetProvider)contentSetProvider).
+						getItemSubtype() == null) {
+
+					valid = false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals("itemType", additionalAssertFieldName)) {
+				if (!(contentSetProvider instanceof
+						DefaultContentSetProvider)) {
+
+					continue;
+				}
+
+				if (((DefaultContentSetProvider)contentSetProvider).
+						getItemType() == null) {
+
+					valid = false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals("itemSubtype", additionalAssertFieldName)) {
+				if (!(contentSetProvider instanceof
+						RelatedContentSetProvider)) {
+
+					continue;
+				}
+
+				if (((RelatedContentSetProvider)contentSetProvider).
+						getItemSubtype() == null) {
+
+					valid = false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals("itemType", additionalAssertFieldName)) {
+				if (!(contentSetProvider instanceof
+						RelatedContentSetProvider)) {
+
+					continue;
+				}
+
+				if (((RelatedContentSetProvider)contentSetProvider).
+						getItemType() == null) {
+
+					valid = false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals("sourceItemType", additionalAssertFieldName)) {
+				if (!(contentSetProvider instanceof
+						RelatedContentSetProvider)) {
+
+					continue;
+				}
+
+				if (((RelatedContentSetProvider)contentSetProvider).
+						getSourceItemType() == null) {
+
+					valid = false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals("fieldName", additionalAssertFieldName)) {
+				if (!(contentSetProvider instanceof
+						RepeatableFieldContentSetProvider)) {
+
+					continue;
+				}
+
+				if (((RepeatableFieldContentSetProvider)contentSetProvider).
+						getFieldName() == null) {
+
+					valid = false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals(
+					"sourceItemSubtype", additionalAssertFieldName)) {
+
+				if (!(contentSetProvider instanceof
+						RepeatableFieldContentSetProvider)) {
+
+					continue;
+				}
+
+				if (((RepeatableFieldContentSetProvider)contentSetProvider).
+						getSourceItemSubtype() == null) {
+
+					valid = false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals("sourceItemType", additionalAssertFieldName)) {
+				if (!(contentSetProvider instanceof
+						RepeatableFieldContentSetProvider)) {
+
+					continue;
+				}
+
+				if (((RepeatableFieldContentSetProvider)contentSetProvider).
+						getSourceItemType() == null) {
+
 					valid = false;
 				}
 
@@ -626,28 +755,6 @@ public abstract class BaseContentSetProviderResourceTestCase {
 		for (String additionalAssertFieldName :
 				getAdditionalAssertFieldNames()) {
 
-			if (Objects.equals("itemSubtype", additionalAssertFieldName)) {
-				if (!Objects.deepEquals(
-						contentSetProvider1.getItemSubtype(),
-						contentSetProvider2.getItemSubtype())) {
-
-					return false;
-				}
-
-				continue;
-			}
-
-			if (Objects.equals("itemType", additionalAssertFieldName)) {
-				if (!Objects.deepEquals(
-						contentSetProvider1.getItemType(),
-						contentSetProvider2.getItemType())) {
-
-					return false;
-				}
-
-				continue;
-			}
-
 			if (Objects.equals("key", additionalAssertFieldName)) {
 				if (!Objects.deepEquals(
 						contentSetProvider1.getKey(),
@@ -663,6 +770,187 @@ public abstract class BaseContentSetProviderResourceTestCase {
 				if (!Objects.deepEquals(
 						contentSetProvider1.getTitle(),
 						contentSetProvider2.getTitle())) {
+
+					return false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals("type", additionalAssertFieldName)) {
+				if (!Objects.deepEquals(
+						contentSetProvider1.getType(),
+						contentSetProvider2.getType())) {
+
+					return false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals("itemSubtype", additionalAssertFieldName)) {
+				if (!(contentSetProvider1 instanceof
+						DefaultContentSetProvider) ||
+					!(contentSetProvider2 instanceof
+						DefaultContentSetProvider)) {
+
+					continue;
+				}
+
+				if (!Objects.deepEquals(
+						((DefaultContentSetProvider)contentSetProvider1).
+							getItemSubtype(),
+						((DefaultContentSetProvider)contentSetProvider2).
+							getItemSubtype())) {
+
+					return false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals("itemType", additionalAssertFieldName)) {
+				if (!(contentSetProvider1 instanceof
+						DefaultContentSetProvider) ||
+					!(contentSetProvider2 instanceof
+						DefaultContentSetProvider)) {
+
+					continue;
+				}
+
+				if (!Objects.deepEquals(
+						((DefaultContentSetProvider)contentSetProvider1).
+							getItemType(),
+						((DefaultContentSetProvider)contentSetProvider2).
+							getItemType())) {
+
+					return false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals("itemSubtype", additionalAssertFieldName)) {
+				if (!(contentSetProvider1 instanceof
+						RelatedContentSetProvider) ||
+					!(contentSetProvider2 instanceof
+						RelatedContentSetProvider)) {
+
+					continue;
+				}
+
+				if (!Objects.deepEquals(
+						((RelatedContentSetProvider)contentSetProvider1).
+							getItemSubtype(),
+						((RelatedContentSetProvider)contentSetProvider2).
+							getItemSubtype())) {
+
+					return false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals("itemType", additionalAssertFieldName)) {
+				if (!(contentSetProvider1 instanceof
+						RelatedContentSetProvider) ||
+					!(contentSetProvider2 instanceof
+						RelatedContentSetProvider)) {
+
+					continue;
+				}
+
+				if (!Objects.deepEquals(
+						((RelatedContentSetProvider)contentSetProvider1).
+							getItemType(),
+						((RelatedContentSetProvider)contentSetProvider2).
+							getItemType())) {
+
+					return false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals("sourceItemType", additionalAssertFieldName)) {
+				if (!(contentSetProvider1 instanceof
+						RelatedContentSetProvider) ||
+					!(contentSetProvider2 instanceof
+						RelatedContentSetProvider)) {
+
+					continue;
+				}
+
+				if (!Objects.deepEquals(
+						((RelatedContentSetProvider)contentSetProvider1).
+							getSourceItemType(),
+						((RelatedContentSetProvider)contentSetProvider2).
+							getSourceItemType())) {
+
+					return false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals("fieldName", additionalAssertFieldName)) {
+				if (!(contentSetProvider1 instanceof
+						RepeatableFieldContentSetProvider) ||
+					!(contentSetProvider2 instanceof
+						RepeatableFieldContentSetProvider)) {
+
+					continue;
+				}
+
+				if (!Objects.deepEquals(
+						((RepeatableFieldContentSetProvider)
+							contentSetProvider1).getFieldName(),
+						((RepeatableFieldContentSetProvider)
+							contentSetProvider2).getFieldName())) {
+
+					return false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals(
+					"sourceItemSubtype", additionalAssertFieldName)) {
+
+				if (!(contentSetProvider1 instanceof
+						RepeatableFieldContentSetProvider) ||
+					!(contentSetProvider2 instanceof
+						RepeatableFieldContentSetProvider)) {
+
+					continue;
+				}
+
+				if (!Objects.deepEquals(
+						((RepeatableFieldContentSetProvider)
+							contentSetProvider1).getSourceItemSubtype(),
+						((RepeatableFieldContentSetProvider)
+							contentSetProvider2).getSourceItemSubtype())) {
+
+					return false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals("sourceItemType", additionalAssertFieldName)) {
+				if (!(contentSetProvider1 instanceof
+						RepeatableFieldContentSetProvider) ||
+					!(contentSetProvider2 instanceof
+						RepeatableFieldContentSetProvider)) {
+
+					continue;
+				}
+
+				if (!Objects.deepEquals(
+						((RepeatableFieldContentSetProvider)
+							contentSetProvider1).getSourceItemType(),
+						((RepeatableFieldContentSetProvider)
+							contentSetProvider2).getSourceItemType())) {
 
 					return false;
 				}
@@ -778,98 +1066,6 @@ public abstract class BaseContentSetProviderResourceTestCase {
 		sb.append(operator);
 		sb.append(" ");
 
-		if (entityFieldName.equals("itemSubtype")) {
-			Object object = contentSetProvider.getItemSubtype();
-
-			String value = String.valueOf(object);
-
-			if (operator.equals("contains")) {
-				sb = new StringBundler();
-
-				sb.append("contains(");
-				sb.append(entityFieldName);
-				sb.append(",'");
-
-				if ((object != null) && (value.length() > 2)) {
-					sb.append(value.substring(1, value.length() - 1));
-				}
-				else {
-					sb.append(value);
-				}
-
-				sb.append("')");
-			}
-			else if (operator.equals("startswith")) {
-				sb = new StringBundler();
-
-				sb.append("startswith(");
-				sb.append(entityFieldName);
-				sb.append(",'");
-
-				if ((object != null) && (value.length() > 1)) {
-					sb.append(value.substring(0, value.length() - 1));
-				}
-				else {
-					sb.append(value);
-				}
-
-				sb.append("')");
-			}
-			else {
-				sb.append("'");
-				sb.append(value);
-				sb.append("'");
-			}
-
-			return sb.toString();
-		}
-
-		if (entityFieldName.equals("itemType")) {
-			Object object = contentSetProvider.getItemType();
-
-			String value = String.valueOf(object);
-
-			if (operator.equals("contains")) {
-				sb = new StringBundler();
-
-				sb.append("contains(");
-				sb.append(entityFieldName);
-				sb.append(",'");
-
-				if ((object != null) && (value.length() > 2)) {
-					sb.append(value.substring(1, value.length() - 1));
-				}
-				else {
-					sb.append(value);
-				}
-
-				sb.append("')");
-			}
-			else if (operator.equals("startswith")) {
-				sb = new StringBundler();
-
-				sb.append("startswith(");
-				sb.append(entityFieldName);
-				sb.append(",'");
-
-				if ((object != null) && (value.length() > 1)) {
-					sb.append(value.substring(0, value.length() - 1));
-				}
-				else {
-					sb.append(value);
-				}
-
-				sb.append("')");
-			}
-			else {
-				sb.append("'");
-				sb.append(value);
-				sb.append("'");
-			}
-
-			return sb.toString();
-		}
-
 		if (entityFieldName.equals("key")) {
 			Object object = contentSetProvider.getKey();
 
@@ -962,6 +1158,11 @@ public abstract class BaseContentSetProviderResourceTestCase {
 			return sb.toString();
 		}
 
+		if (entityFieldName.equals("type")) {
+			throw new IllegalArgumentException(
+				"Invalid entity field " + entityFieldName);
+		}
+
 		throw new IllegalArgumentException(
 			"Invalid entity field " + entityFieldName);
 	}
@@ -1007,16 +1208,76 @@ public abstract class BaseContentSetProviderResourceTestCase {
 	}
 
 	protected ContentSetProvider randomContentSetProvider() throws Exception {
-		return new ContentSetProvider() {
-			{
-				itemSubtype = StringUtil.toLowerCase(
-					RandomTestUtil.randomString());
-				itemType = StringUtil.toLowerCase(
-					RandomTestUtil.randomString());
-				key = StringUtil.toLowerCase(RandomTestUtil.randomString());
-				title = StringUtil.toLowerCase(RandomTestUtil.randomString());
-			}
-		};
+		List<Supplier<ContentSetProvider>> suppliers = Arrays.asList(
+			() -> {
+				DefaultContentSetProvider contentSetProvider =
+					new DefaultContentSetProvider();
+
+				contentSetProvider.setKey(
+					StringUtil.toLowerCase(RandomTestUtil.randomString()));
+				contentSetProvider.setTitle(
+					StringUtil.toLowerCase(RandomTestUtil.randomString()));
+
+				contentSetProvider.setItemSubtype(
+					StringUtil.toLowerCase(RandomTestUtil.randomString()));
+				contentSetProvider.setItemType(
+					StringUtil.toLowerCase(RandomTestUtil.randomString()));
+
+				contentSetProvider.setType(
+					ContentSetProvider.Type.create(
+						"DefaultContentSetProvider"));
+
+				return contentSetProvider;
+			},
+			() -> {
+				RelatedContentSetProvider contentSetProvider =
+					new RelatedContentSetProvider();
+
+				contentSetProvider.setKey(
+					StringUtil.toLowerCase(RandomTestUtil.randomString()));
+				contentSetProvider.setTitle(
+					StringUtil.toLowerCase(RandomTestUtil.randomString()));
+
+				contentSetProvider.setItemSubtype(
+					StringUtil.toLowerCase(RandomTestUtil.randomString()));
+				contentSetProvider.setItemType(
+					StringUtil.toLowerCase(RandomTestUtil.randomString()));
+				contentSetProvider.setSourceItemType(
+					StringUtil.toLowerCase(RandomTestUtil.randomString()));
+
+				contentSetProvider.setType(
+					ContentSetProvider.Type.create(
+						"RelatedContentSetProvider"));
+
+				return contentSetProvider;
+			},
+			() -> {
+				RepeatableFieldContentSetProvider contentSetProvider =
+					new RepeatableFieldContentSetProvider();
+
+				contentSetProvider.setKey(
+					StringUtil.toLowerCase(RandomTestUtil.randomString()));
+				contentSetProvider.setTitle(
+					StringUtil.toLowerCase(RandomTestUtil.randomString()));
+
+				contentSetProvider.setFieldName(
+					StringUtil.toLowerCase(RandomTestUtil.randomString()));
+				contentSetProvider.setSourceItemSubtype(
+					StringUtil.toLowerCase(RandomTestUtil.randomString()));
+				contentSetProvider.setSourceItemType(
+					StringUtil.toLowerCase(RandomTestUtil.randomString()));
+
+				contentSetProvider.setType(
+					ContentSetProvider.Type.create(
+						"RepeatableFieldContentSetProvider"));
+
+				return contentSetProvider;
+			});
+
+		Supplier<ContentSetProvider> supplier = suppliers.get(
+			RandomTestUtil.randomInt(0, suppliers.size() - 1));
+
+		return supplier.get();
 	}
 
 	protected ContentSetProvider randomIrrelevantContentSetProvider()
@@ -1245,4 +1506,4 @@ public abstract class BaseContentSetProviderResourceTestCase {
 			_contentSetProviderResource;
 
 }
-// LIFERAY-REST-BUILDER-HASH:1861152043
+// LIFERAY-REST-BUILDER-HASH:1512026042

@@ -49,12 +49,14 @@ import org.osgi.annotation.versioning.ProviderType;
 public interface ContentSetProviderResource {
 
 	public Page<ContentSetProvider> getSiteContentSetProvidersPage(
-			Long siteId, String search, Pagination pagination)
+			Long siteId, String search, String sourceItemSubtype,
+			String sourceItemType, String type, Pagination pagination)
 		throws Exception;
 
 	public Response postSiteContentSetProvidersPageExportBatch(
-			Long siteId, String search, String callbackURL, String contentType,
-			String fieldNames)
+			Long siteId, String search, String sourceItemSubtype,
+			String sourceItemType, String type, String callbackURL,
+			String contentType, String fieldNames)
 		throws Exception;
 
 	public default void setContextAcceptLanguage(
@@ -153,4 +155,4 @@ public interface ContentSetProviderResource {
 	}
 
 }
-// LIFERAY-REST-BUILDER-HASH:1207817235
+// LIFERAY-REST-BUILDER-HASH:661472121

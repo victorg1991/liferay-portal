@@ -35,21 +35,25 @@ public interface ContentSetProviderResource {
 	}
 
 	public Page<ContentSetProvider> getSiteContentSetProvidersPage(
-			Long siteId, String search, Pagination pagination)
+			Long siteId, String search, String sourceItemSubtype,
+			String sourceItemType, String type, Pagination pagination)
 		throws Exception;
 
 	public HttpInvoker.HttpResponse getSiteContentSetProvidersPageHttpResponse(
-			Long siteId, String search, Pagination pagination)
+			Long siteId, String search, String sourceItemSubtype,
+			String sourceItemType, String type, Pagination pagination)
 		throws Exception;
 
 	public void postSiteContentSetProvidersPageExportBatch(
-			Long siteId, String search, String callbackURL, String contentType,
-			String fieldNames)
+			Long siteId, String search, String sourceItemSubtype,
+			String sourceItemType, String type, String callbackURL,
+			String contentType, String fieldNames)
 		throws Exception;
 
 	public HttpInvoker.HttpResponse
 			postSiteContentSetProvidersPageExportBatchHttpResponse(
-				Long siteId, String search, String callbackURL,
+				Long siteId, String search, String sourceItemSubtype,
+				String sourceItemType, String type, String callbackURL,
 				String contentType, String fieldNames)
 		throws Exception;
 
@@ -170,12 +174,14 @@ public interface ContentSetProviderResource {
 		implements ContentSetProviderResource {
 
 		public Page<ContentSetProvider> getSiteContentSetProvidersPage(
-				Long siteId, String search, Pagination pagination)
+				Long siteId, String search, String sourceItemSubtype,
+				String sourceItemType, String type, Pagination pagination)
 			throws Exception {
 
 			HttpInvoker.HttpResponse httpResponse =
 				getSiteContentSetProvidersPageHttpResponse(
-					siteId, search, pagination);
+					siteId, search, sourceItemSubtype, sourceItemType, type,
+					pagination);
 
 			String content = httpResponse.getContent();
 
@@ -238,7 +244,8 @@ public interface ContentSetProviderResource {
 
 		public HttpInvoker.HttpResponse
 				getSiteContentSetProvidersPageHttpResponse(
-					Long siteId, String search, Pagination pagination)
+					Long siteId, String search, String sourceItemSubtype,
+					String sourceItemType, String type, Pagination pagination)
 			throws Exception {
 
 			HttpInvoker httpInvoker = HttpInvoker.newHttpInvoker();
@@ -268,6 +275,20 @@ public interface ContentSetProviderResource {
 				httpInvoker.parameter("search", String.valueOf(search));
 			}
 
+			if (sourceItemSubtype != null) {
+				httpInvoker.parameter(
+					"sourceItemSubtype", String.valueOf(sourceItemSubtype));
+			}
+
+			if (sourceItemType != null) {
+				httpInvoker.parameter(
+					"sourceItemType", String.valueOf(sourceItemType));
+			}
+
+			if (type != null) {
+				httpInvoker.parameter("type", String.valueOf(type));
+			}
+
 			if (pagination != null) {
 				httpInvoker.parameter(
 					"page", String.valueOf(pagination.getPage()));
@@ -291,13 +312,15 @@ public interface ContentSetProviderResource {
 		}
 
 		public void postSiteContentSetProvidersPageExportBatch(
-				Long siteId, String search, String callbackURL,
+				Long siteId, String search, String sourceItemSubtype,
+				String sourceItemType, String type, String callbackURL,
 				String contentType, String fieldNames)
 			throws Exception {
 
 			HttpInvoker.HttpResponse httpResponse =
 				postSiteContentSetProvidersPageExportBatchHttpResponse(
-					siteId, search, callbackURL, contentType, fieldNames);
+					siteId, search, sourceItemSubtype, sourceItemType, type,
+					callbackURL, contentType, fieldNames);
 
 			String content = httpResponse.getContent();
 
@@ -349,7 +372,8 @@ public interface ContentSetProviderResource {
 
 		public HttpInvoker.HttpResponse
 				postSiteContentSetProvidersPageExportBatchHttpResponse(
-					Long siteId, String search, String callbackURL,
+					Long siteId, String search, String sourceItemSubtype,
+					String sourceItemType, String type, String callbackURL,
 					String contentType, String fieldNames)
 			throws Exception {
 
@@ -380,6 +404,20 @@ public interface ContentSetProviderResource {
 
 			if (search != null) {
 				httpInvoker.parameter("search", String.valueOf(search));
+			}
+
+			if (sourceItemSubtype != null) {
+				httpInvoker.parameter(
+					"sourceItemSubtype", String.valueOf(sourceItemSubtype));
+			}
+
+			if (sourceItemType != null) {
+				httpInvoker.parameter(
+					"sourceItemType", String.valueOf(sourceItemType));
+			}
+
+			if (type != null) {
+				httpInvoker.parameter("type", String.valueOf(type));
 			}
 
 			if (callbackURL != null) {
@@ -423,4 +461,4 @@ public interface ContentSetProviderResource {
 	}
 
 }
-// LIFERAY-REST-BUILDER-HASH:-1990021068
+// LIFERAY-REST-BUILDER-HASH:1348068880

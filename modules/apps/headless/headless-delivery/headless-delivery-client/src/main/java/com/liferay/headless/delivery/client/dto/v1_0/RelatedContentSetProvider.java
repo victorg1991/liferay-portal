@@ -19,7 +19,8 @@ import java.util.Objects;
  * @generated
  */
 @Generated("")
-public class RelatedContentSetProvider implements Cloneable, Serializable {
+public class RelatedContentSetProvider
+	extends ContentSetProvider implements Cloneable, Serializable {
 
 	public static RelatedContentSetProvider toDTO(String json) {
 		return RelatedContentSetProviderSerDes.toDTO(json);
@@ -67,25 +68,6 @@ public class RelatedContentSetProvider implements Cloneable, Serializable {
 
 	protected String itemType;
 
-	public String getKey() {
-		return key;
-	}
-
-	public void setKey(String key) {
-		this.key = key;
-	}
-
-	public void setKey(UnsafeSupplier<String, Exception> keyUnsafeSupplier) {
-		try {
-			key = keyUnsafeSupplier.get();
-		}
-		catch (Exception e) {
-			throw new RuntimeException(e);
-		}
-	}
-
-	protected String key;
-
 	public String getSourceItemType() {
 		return sourceItemType;
 	}
@@ -106,27 +88,6 @@ public class RelatedContentSetProvider implements Cloneable, Serializable {
 	}
 
 	protected String sourceItemType;
-
-	public String getTitle() {
-		return title;
-	}
-
-	public void setTitle(String title) {
-		this.title = title;
-	}
-
-	public void setTitle(
-		UnsafeSupplier<String, Exception> titleUnsafeSupplier) {
-
-		try {
-			title = titleUnsafeSupplier.get();
-		}
-		catch (Exception e) {
-			throw new RuntimeException(e);
-		}
-	}
-
-	protected String title;
 
 	@Override
 	public RelatedContentSetProvider clone() throws CloneNotSupportedException {
@@ -161,4 +122,4 @@ public class RelatedContentSetProvider implements Cloneable, Serializable {
 	}
 
 }
-// LIFERAY-REST-BUILDER-HASH:-1724206226
+// LIFERAY-REST-BUILDER-HASH:1419803769
